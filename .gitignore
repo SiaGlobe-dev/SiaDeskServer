@@ -1,0 +1,89 @@
+# SiaDeskServer — .NET 10 / C# / Avalonia. Public source only.
+bin/
+obj/
+publish/
+publish-debug/
+artifacts/
+TestResults/
+*.pdb
+*.user
+*.suo
+*.cache
+.vs/
+.idea/
+.vscode/
+
+# Built binaries and bundled updater/runtime (produced by SiaPublish)
+*.exe
+*.dll
+*.nupkg
+*.snupkg
+*.deps.json
+*.runtimeconfig.json
+SiaDeskServer_zip/
+SiaDeskServerTray.ico
+SiaDeskServer_Lnk.ico
+
+# Internal SiaGlobe build contract — never on GitHub
+build.json
+Directory.Build.props
+Directory.Build.targets
+
+# Local program data, logs, caches, clipboard/runtime data
+config.json
+ui.json
+ui.json.bak
+*.config.json
+*.log
+*.log.*
+*.bak
+*.tmp
+_private/
+temp/
+logs/
+log/
+Microsoft/
+lang_SiaUpdater/
+themes_SiaUpdater/
+Clip/
+Clipboard/
+PassportActive/
+credentials.bin
+PASSPORT.JSON
+
+# Local captures; showcase/ stays public/tracked
+/render_*.png
+/screenshot.bmp
+/*.jpg
+/*.bmp
+/*.png
+*.tmp.png
+
+# Secrets/local configuration
+appsettings*.json
+secrets.json
+.env
+.env.*
+*.pem
+*.key
+*.pfx
+*.p12
+*.userprefs
+
+# Patch debris/editor temp
+*.orig
+*.rej
+*.swp
+*~
+Thumbs.db
+Desktop.ini
+.DS_Store
+
+# Documentation is not published on GitHub
+docs/
+**/docs/
+HANDOFF.md
+**/HANDOFF.md
+
+# Archives live in GitHub Releases and Sia Store, not in source
+*.zip

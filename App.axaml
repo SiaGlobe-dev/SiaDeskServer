@@ -1,0 +1,10 @@
+<Application xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="SiaDeskServer.App"
+             RequestedThemeVariant="Light">
+  <Application.Styles>
+    <FluentTheme />
+    <!-- Стандарты №1–№2: визуальная система SiaBlank (Fl-токены активной темы). -->
+    <StyleInclude Source="avares://SiaDeskServer/Ui/SiaBlankStyles.axaml"/>
+  </Application.Styles>
+</Application>

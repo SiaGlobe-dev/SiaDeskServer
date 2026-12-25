@@ -1,0 +1,26 @@
+{
+  "schema": "sia.showcase/1",
+  "id": "SiaDeskServer",
+  "lang": "zh",
+  "title": "SiaDeskServer — 远程访问服务控制台",
+  "summary": "被控电脑上的 SiaDesk 控制台：服务状态与启动、画面采集、网络、防火墙、所有者与客户端访问、日志。通过 JSON 护照收发剪贴板；按 Ctrl+V 后以 256 KiB 分块流式传输到准确文件夹并校验 SHA-256，JSON 护照保留在旁边。",
+  "description": [
+    {"title": "统一的控制台", "text": "SiaDeskServer 管理本地 SiaDeskService：状态、演示模式、采集设置、网络与防火墙、所有者、额外客户端与日志。"},
+    {"title": "阶段 1 — 活动护照", "text": "复制时生成不含字节的轻量 sia.passport/1。收到的 JSON 保存为 <UnixTime>-<GUID>.json，并作为真实文件放入 Windows 剪贴板；资源管理器用普通 Ctrl+V 粘贴。"},
+    {"title": "阶段 2 — 按需请求与发送", "text": "客户端的 JSON 被粘贴后，服务器向发送方请求真实数据，以 256 KiB 分块接收，校验大小和 SHA-256 并写入准确目标。反方向则把本机源文件发送给接收方。"},
+    {"title": "可靠性与冲突", "text": "JSON 护照保留在目标中。相同文件不重复下载；冲突的新文件保存为 名称 (2).ext，不覆盖旧文件。重复粘贴复用已就绪的服务会话。"},
+    {"title": "文本、图片与主题", "text": "文本和 PNG 恢复到系统剪贴板（PNG + CF_DIB）。三套主题 LUMA-1 / VECTRA-9 / KIBER-7，三种语言 RU / EN / ZH，Ss 标志与主题托盘。"}
+  ],
+  "features": [
+    {"title": "服务状态", "text": "检查、启动、更新 SiaDeskService，诊断输入和状态。"},
+    {"title": "网络与访问", "text": "端口、防火墙、所有者、带登录密码和允许 IP 的额外客户端、受信任设备。"},
+    {"title": "剪贴板面板", "text": "阶段说明、服务器 ID、接收/粘贴/传输日志。"},
+    {"title": "SiaBlank", "text": "三主题、三语言、自定义窗口、等宽 ID 和主题托盘。"},
+    {"title": "安全性", "text": "密码仅以 Windows DPAPI 保存；敏感值遮盖；密钥不进入源码。"}
+  ],
+  "themes": [
+    {"id": "luma-1", "title": "LUMA-1", "preview": "preview-luma-1.webp", "screen": "screen-luma-1.png"},
+    {"id": "vectra-9", "title": "VECTRA-9", "preview": "preview-vectra-9.webp", "screen": "screen-vectra-9.png"},
+    {"id": "kiber-7", "title": "KIBER-7", "preview": "preview-kiber-7.webp", "screen": "screen-kiber-7.png"}
+  ]
+}

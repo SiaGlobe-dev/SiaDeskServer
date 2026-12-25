@@ -1,0 +1,26 @@
+{
+  "schema": "sia.showcase/1",
+  "id": "SiaDeskServer",
+  "lang": "en",
+  "title": "SiaDeskServer — remote-access service console",
+  "summary": "The SiaDesk console for the hosted PC: service state and start, capture, network, firewall, owner and client access, logs. It sends and receives JSON-passport clipboard content, streams files into the exact folder after Ctrl+V with SHA-256 verification, and keeps the JSON passport alongside.",
+  "description": [
+    {"title": "One console for the service", "text": "SiaDeskServer controls local SiaDeskService: state, demo mode, capture settings, network and firewall, owner, additional clients and logs."},
+    {"title": "Stage 1 — active passport", "text": "Copy creates a lightweight sia.passport/1 without bytes. A received JSON is saved as <UnixTime>-<GUID>.json and put on the Windows clipboard as a real file; Explorer pastes it with ordinary Ctrl+V."},
+    {"title": "Stage 2 — pull and serve on demand", "text": "After the client's JSON is pasted, the server requests real data from the sender, streams it in 256 KiB chunks, verifies size/SHA-256 and materializes files/folders in the exact target. In the other direction it serves its own sources to the receiver."},
+    {"title": "Reliability and conflicts", "text": "The JSON passport stays in the target. Identical files are skipped; a conflicting new file is saved as name (2).ext without overwriting the old one. Re-pasting uses a ready service session."},
+    {"title": "Text, images and themes", "text": "Text and PNG are restored to the system clipboard (PNG + CF_DIB). Three themes LUMA-1 / VECTRA-9 / KIBER-7, three languages RU / EN / ZH, Ss mark and themed tray."}
+  ],
+  "features": [
+    {"title": "Service status", "text": "Check, start and update SiaDeskService; input/state diagnostics."},
+    {"title": "Network and access", "text": "Port, firewall, owner, additional clients with login/password and allowed IP, trusted devices."},
+    {"title": "Clipboard panel", "text": "Stage description, server ID, receive/paste/transfer journal."},
+    {"title": "SiaBlank", "text": "Three themes, three languages, custom windows, monospace IDs and themed tray."},
+    {"title": "Security", "text": "Passwords only under Windows DPAPI; sensitive values masked; secrets are not in source."}
+  ],
+  "themes": [
+    {"id": "luma-1", "title": "LUMA-1", "preview": "preview-luma-1.webp", "screen": "screen-luma-1.png"},
+    {"id": "vectra-9", "title": "VECTRA-9", "preview": "preview-vectra-9.webp", "screen": "screen-vectra-9.png"},
+    {"id": "kiber-7", "title": "KIBER-7", "preview": "preview-kiber-7.webp", "screen": "screen-kiber-7.png"}
+  ]
+}

@@ -406,6 +406,16 @@ public sealed partial class MainWindow
             if (_cursorBox is not null) _cursorBox.IsChecked = Draft.DrawCursor;
             Draft.TrustLan = status["trust_local_network"]?.GetValue<bool>() ?? true;
             if (_trustLanSwitch is not null) _trustLanSwitch.IsChecked = Draft.TrustLan;
+            var extras = status["extra_trusted_ips"] as System.Text.Json.Nodes.JsonArray;
+            var extraParts = new System.Collections.Generic.List<string>();
+            if (extras is not null)
+                foreach (var item in extras)
+                {
+                    var part = item?.ToString() ?? "";
+                    if (part.Length > 0) extraParts.Add(part);
+                }
+            Draft.ExtraTrustedIps = string.Join(", ", extraParts);
+            if (_extraTrustedIpsBox is not null) _extraTrustedIpsBox.Text = Draft.ExtraTrustedIps;
             Draft.Port = status["port"]?.ToString() ?? "48803";
             if (_portBox is not null) _portBox.Text = Draft.Port;
             Draft.Bind = status["bind"]?.ToString() ?? "0.0.0.0";

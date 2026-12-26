@@ -24,6 +24,8 @@ public sealed partial class MainWindow
     private static StackPanel? _devicesList;
     private static TextBlock? _devicesStatus;
     private static ToggleSwitch? _trustLanSwitch;
+    private static TextBlock? _trustedNetworksText;
+    private static TextBox? _extraTrustedIpsBox;
 
     private Control BuildAccess()
     {
@@ -55,6 +57,44 @@ public sealed partial class MainWindow
             _ = SaveTrustLanAsync(on);
         };
         lanContent.Children.Add(_trustLanSwitch);
+        _trustedNetworksText = new TextBlock
+        {
+            FontSize = S(16),
+            TextWrapping = TextWrapping.Wrap,
+            Margin = new Thickness(0, 4, 0, 0)
+        }.Body();
+        lanContent.Children.Add(_trustedNetworksText);
+        lanContent.Children.Add(new TextBlock
+        {
+            Text = T("server.access.extra_ips_label"),
+            FontSize = S(18),
+            FontWeight = FontWeight.SemiBold,
+            Margin = new Thickness(0, 10, 0, 0)
+        }.Body());
+        _extraTrustedIpsBox = new TextBox
+        {
+            Text = Draft.ExtraTrustedIps,
+            FontSize = S(18),
+            AcceptsReturn = true,
+            TextWrapping = TextWrapping.Wrap,
+            MinHeight = 68,
+            PlaceholderText = T("server.access.extra_ips_placeholder")
+        };
+        _extraTrustedIpsBox.TextChanged += (_, _) =>
+        {
+            if (_syncing || _building) return;
+            Draft.ExtraTrustedIps = _extraTrustedIpsBox?.Text ?? "";
+        };
+        lanContent.Children.Add(_extraTrustedIpsBox);
+        lanContent.Children.Add(new TextBlock
+        {
+            Text = T("server.access.extra_ips_note"),
+            FontSize = S(16),
+            TextWrapping = TextWrapping.Wrap
+        }.Muted());
+        var saveIps = Action(T("server.access.btn.save_ips"), async () => await SaveExtraTrustedIpsAsync(), secondary: true);
+        saveIps.HorizontalAlignment = HorizontalAlignment.Left;
+        lanContent.Children.Add(saveIps);
         panel.Children.Add(lanCard);
 
         var card = Card(T("server.access.owner_card"));
@@ -187,6 +227,21 @@ public sealed partial class MainWindow
         await RefreshDevicesAsync();
     }
 
+    /// <summary>Сохранить дополнительные доверенные IP/CIDR в службе.</summary>
+    private async Task SaveExtraTrustedIpsAsync()
+    {
+        var error = await ServerApi.SaveConfigAsync(new JsonObject { ["extra_trusted_ips"] = Draft.ExtraTrustedIps });
+        if (error is not null)
+        {
+            Program.Log("дополнительные доверенные IP: " + error);
+            await Message(T("server.access.lan_card"), error, error: true);
+            return;
+        }
+        Program.Log("дополнительные доверенные IP сохранены: " + Draft.ExtraTrustedIps);
+        await RefreshAsync(silent: false);
+        await RefreshDevicesAsync();
+    }
+
     /// <summary>Убрать с экрана исходный ключ, который уже отозван или больше не действует.</summary>
     private static void ClearDisplayedDeviceKey()
     {
@@ -218,6 +273,14 @@ public sealed partial class MainWindow
             _devicesStatus.Text = required
                 ? T("server.access.devices_required")
                 : T("server.access.devices_none_hint");
+        if (_trustedNetworksText is not null)
+        {
+            var nets = new List<string>();
+            if (data["local_networks"] is JsonArray localNets)
+                foreach (var node in localNets)
+                    if (node is not null && node.ToString().Length > 0) nets.Add(node.ToString());
+            _trustedNetworksText.Text = TF("server.access.local_networks_fmt", nets.Count > 0 ? string.Join(", ", nets) : "127.0.0.0/8");
+        }
 
         // Сервис хранит отозванные ключи в журнале (revoked=true) и отдаёт полный
         // список для аудита. В рабочем списке «Доступ» показываем только действующие:

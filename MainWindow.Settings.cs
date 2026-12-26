@@ -31,6 +31,7 @@ public sealed partial class MainWindow
         public static int Scale = 100;
         public static bool DrawCursor;
         public static bool TrustLan = true;
+        public static string ExtraTrustedIps = "";
         public static string Login = "ElenaMe";
         public static string Password = "";
         public static string Password2 = "";

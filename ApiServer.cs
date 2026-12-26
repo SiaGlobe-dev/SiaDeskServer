@@ -174,6 +174,20 @@ public static class ApiServer
                         body = "{\"ok\":true}";
                         break;
 
+                    // Локальная диагностика той же настройки, что у галочки «Показывать ID сервера».
+                    // Без параметра только читает состояние; on=1|0 переключает и сохраняет.
+                    case "/api/show-instance-id":
+                    {
+                        var raw = ctx.Request.QueryString["on"] ?? "";
+                        if (raw.Length > 0)
+                        {
+                            var on = raw == "1" || raw.Equals("true", StringComparison.OrdinalIgnoreCase);
+                            Dispatcher.UIThread.Invoke(() => UiPreferences.SetShowInstanceId(on));
+                        }
+                        body = "{\"ok\":true,\"show_instance_id\":" + (UiPreferences.ShowInstanceId ? "true" : "false") + "}";
+                        break;
+                    }
+
                     case "/api/close-aux":
                         Dispatcher.UIThread.Invoke(() =>
                         {

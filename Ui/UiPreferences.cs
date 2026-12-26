@@ -16,6 +16,17 @@ internal static class UiPreferences
 {
     private static readonly object Gate = new();
     public static string ConfigPath => Path.Combine(AppContext.BaseDirectory, "config.json");
+    public static event Action? ShowInstanceIdChanged;
+
+    /// <summary>Показывать ли тонкую полосу с ID экземпляра под шапкой. По умолчанию да.</summary>
+    public static bool ShowInstanceId =>
+        !string.Equals(ReadString("show_instance_id", "true"), "false", StringComparison.OrdinalIgnoreCase);
+
+    public static void SetShowInstanceId(bool show)
+    {
+        Save("show_instance_id", show ? "true" : "false");
+        ShowInstanceIdChanged?.Invoke();
+    }
 
     public static string ReadString(string key, string fallback)
     {

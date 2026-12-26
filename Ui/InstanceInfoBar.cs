@@ -83,11 +83,20 @@ public sealed class InstanceInfoBar : Border
         _copy.Margin = new Thickness(6, 0, 0, 0);
         grid.Children.Add(_copy);
         Child = grid;
+        // Как в SiaDeskClient: переключатель из общих настроек действует сразу во всех окнах.
+        UiPreferences.ShowInstanceIdChanged += Refresh;
+        _owner.Closed += (_, _) => UiPreferences.ShowInstanceIdChanged -= Refresh;
         Refresh();
     }
 
     public void Refresh()
     {
+        IsVisible = UiPreferences.ShowInstanceId;
+        if (!IsVisible)
+        {
+            _text.Text = "";
+            return;
+        }
         _text.Text = _textProvider();
         ToolTip.SetTip(_copy, Localizer.Instance["instance.copy_id"]);
     }

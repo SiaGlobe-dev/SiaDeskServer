@@ -20,6 +20,7 @@ public sealed class ApplicationSettingsWindow : StandardWindow
 {
     private static ApplicationSettingsWindow? _open;
     private bool _building;
+    private CheckBox? _showInstanceIdBox;
 
     public static void ShowSingleton(Window? owner)
     {
@@ -40,10 +41,13 @@ public sealed class ApplicationSettingsWindow : StandardWindow
         ConfigureHeader("settings.title", "settings.subtitle");
         Localizer.Instance.PropertyChanged += OnLocalizationChanged;
         ThemeManager.Changed += Rebuild;
+        UiPreferences.ShowInstanceIdChanged += SyncShowInstanceIdBox;
         Closed += (_, _) =>
         {
             Localizer.Instance.PropertyChanged -= OnLocalizationChanged;
             ThemeManager.Changed -= Rebuild;
+            UiPreferences.ShowInstanceIdChanged -= SyncShowInstanceIdBox;
+            _showInstanceIdBox = null;
             if (ReferenceEquals(_open, this)) _open = null;
         };
         BuildBody();
@@ -54,6 +58,18 @@ public sealed class ApplicationSettingsWindow : StandardWindow
     private void OnLocalizationChanged(object? sender, PropertyChangedEventArgs e) => Dispatcher.UIThread.Post(BuildBody);
 
     private void Rebuild() => Dispatcher.UIThread.Post(BuildBody);
+
+    /// <summary>Значение могли переключить из кода или другого окна — галочка следует за фактическим состоянием.</summary>
+    private void SyncShowInstanceIdBox()
+    {
+        if (!Dispatcher.UIThread.CheckAccess())
+        {
+            Dispatcher.UIThread.Post(SyncShowInstanceIdBox);
+            return;
+        }
+        if (_showInstanceIdBox is not null && _showInstanceIdBox.IsChecked != UiPreferences.ShowInstanceId)
+            _showInstanceIdBox.IsChecked = UiPreferences.ShowInstanceId;
+    }
 
     private TextBlock Heading(string key) => new TextBlock
     {
@@ -165,6 +181,25 @@ public sealed class ApplicationSettingsWindow : StandardWindow
             display.Children.Add(fontRow);
             display.Children.Add(new TextBlock { Text = T("settings.zoom"), FontWeight = FontWeight.Bold, Margin = new Thickness(0, 10, 0, 0) });
             display.Children.Add(zoomRow);
+            // Как в общих настройках SiaDeskClient: отдельная галочка скрывает тонкую
+            // полосу с ID экземпляра под шапкой во всех окнах, не влияя на остальное.
+            var showInstanceId = new CheckBox
+            {
+                Content = T("settings.show_instance_id"),
+                IsChecked = UiPreferences.ShowInstanceId,
+                Margin = new Thickness(0, 16, 0, 4)
+            };
+            _showInstanceIdBox = showInstanceId;
+            showInstanceId.IsCheckedChanged += (_, _) =>
+            {
+                if (_building) return;
+                var on = showInstanceId.IsChecked == true;
+                if (UiPreferences.ShowInstanceId == on) return;
+                UiPreferences.SetShowInstanceId(on);
+                Program.Log("настройки: полоса ID сервера = " + (on ? "вкл" : "выкл"));
+            };
+            display.Children.Add(showInstanceId);
+            display.Children.Add(Note("settings.show_instance_id_note"));
             panel.Children.Add(Card(display));
 
             // Трей: значения старого ui.json, без изменения формата хранения.
@@ -196,7 +231,13 @@ public sealed class ApplicationSettingsWindow : StandardWindow
             panel.Children.Add(Card(about));
 
             // Подвал: каноническая подпись и ссылка на сайт.
-            var footer = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 14, VerticalAlignment = VerticalAlignment.Center };
+            var footer = new StackPanel
+            {
+                Orientation = Orientation.Horizontal,
+                Spacing = 14,
+                HorizontalAlignment = HorizontalAlignment.Center,
+                VerticalAlignment = VerticalAlignment.Center
+            };
             footer.Children.Add(new TextBlock { Text = T("footer.brand"), FontSize = UiTypography.Px(16) }.Body());
             footer.Children.Add(new TextBlock { Text = T("footer.license"), FontSize = UiTypography.Px(16) }.Body());
             footer.Children.Add(FooterSiteButton());

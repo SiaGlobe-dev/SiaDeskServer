@@ -109,38 +109,6 @@ public sealed partial class MainWindow
 
         panel.Children.Add(card);
 
-        var net = Card(T("server.settings.network_card"));
-        var netContent = (StackPanel)net.Child!;
-
-        _portBox = new TextBox { Text = Draft.Port, FontSize = S(15), Width = 160 };
-        _portBox.TextChanged += (_, _) =>
-        {
-            if (_syncing || _building) return;
-            Draft.Port = _portBox?.Text ?? "";
-        };
-        _bindBox = new TextBox { Text = Draft.Bind, FontSize = S(15), Width = 200 };
-        _bindBox.TextChanged += (_, _) =>
-        {
-            if (_syncing || _building) return;
-            Draft.Bind = _bindBox?.Text ?? "";
-        };
-
-        var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 14 };
-        row.Children.Add(Field(T("server.settings.port"), _portBox));
-        row.Children.Add(Field(T("server.settings.bind"), _bindBox));
-        netContent.Children.Add(row);
-
-        var portNote = new TextBlock
-        {
-            Text = T("server.settings.port_note"),
-            FontSize = S(14),
-            TextWrapping = TextWrapping.Wrap
-        };
-        portNote.Themed(TextBlock.ForegroundProperty, "FlWarnBrush");
-        netContent.Children.Add(portNote);
-
-        panel.Children.Add(net);
-
         PaintMode();
         return Section(
             new ScrollViewer { Content = panel, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled },

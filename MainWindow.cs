@@ -35,7 +35,7 @@ public sealed partial class MainWindow : Window
     private static readonly Dictionary<string, TextBlock> MenuLabels = new();
     private static readonly Dictionary<string, Button> LangButtons = new();
     private static readonly Dictionary<string, Button> ThemeButtons = new();
-    private static string _section = "demo";
+    private static string _section = "access";
 
     // Плашка-уведомление вместо модальных окон: они блокировали окно.
     private static Border? _notice;
@@ -288,7 +288,7 @@ public sealed partial class MainWindow : Window
             outer.Child = inner;
             Content = outer;
 
-            if (!Panels.ContainsKey(_section)) _section = "demo";
+            if (!Panels.ContainsKey(_section)) _section = "access";
             ShowSection(_section);
             UpdateTrayLocalization();
         }
@@ -477,13 +477,25 @@ public sealed partial class MainWindow : Window
 
     private Control BuildFooter()
     {
-        var border = new Border { MinHeight = 38, Padding = new Thickness(16, 5) };
+        var border = new Border { MinHeight = 58, Padding = new Thickness(16, 6) };
         border.Themed(Border.BackgroundProperty, "FlHeaderBrush");
         border.Themed(Border.BorderBrushProperty, "FlLineBrush");
         border.BorderThickness = new Thickness(0, 1, 0, 0);
 
-        var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto") };
-        var left = new WrapPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+        // Авторская строка всегда по центру окна; версия — отдельной центрированной
+        // строкой ниже, чтобы не сдвигать центр влево и не наезжать на подпись.
+        var stack = new StackPanel
+        {
+            Spacing = 1,
+            HorizontalAlignment = HorizontalAlignment.Center,
+            VerticalAlignment = VerticalAlignment.Center
+        };
+        var left = new WrapPanel
+        {
+            Orientation = Orientation.Horizontal,
+            HorizontalAlignment = HorizontalAlignment.Center,
+            VerticalAlignment = VerticalAlignment.Center
+        };
 
         TextBlock FooterText(string text, bool bold = false) => new TextBlock
         {
@@ -509,20 +521,19 @@ public sealed partial class MainWindow : Window
         left.Children.Add(site);
         left.Children.Add(FooterText(T("footer.developer")));
         left.Children.Add(FooterText(T("footer.license")));
-        Grid.SetColumn(left, 0);
-        grid.Children.Add(left);
+        stack.Children.Add(left);
 
         var version = new TextBlock
         {
             Text = AppInfo.Version + " · " + AppInfo.Build,
             FontSize = S(12),
             FontWeight = FontWeight.Bold,
+            HorizontalAlignment = HorizontalAlignment.Center,
             VerticalAlignment = VerticalAlignment.Center
         }.Themed(TextBlock.ForegroundProperty, "FlHeaderTextBrush");
-        Grid.SetColumn(version, 1);
-        grid.Children.Add(version);
+        stack.Children.Add(version);
 
-        border.Child = grid;
+        border.Child = stack;
         return border;
     }
 
@@ -553,11 +564,12 @@ public sealed partial class MainWindow : Window
         }.Muted());
 
         var stack = new StackPanel { Spacing = 6 };
-        stack.Children.Add(MenuItem("demo", IconData.Camera, T("server.nav.demo")));
-        stack.Children.Add(MenuItem("status", IconData.Monitor, T("server.nav.status")));
-        stack.Children.Add(MenuItem("network", IconData.Network, T("server.nav.network")));
-        stack.Children.Add(MenuItem("settings", IconData.Gear, T("server.nav.settings")));
+        // Главные рабочие разделы сисадмина — первыми: доступ, сеть, состояние службы.
         stack.Children.Add(MenuItem("access", IconData.Lock, T("server.nav.access")));
+        stack.Children.Add(MenuItem("network", IconData.Network, T("server.nav.network")));
+        stack.Children.Add(MenuItem("status", IconData.Monitor, T("server.nav.status")));
+        stack.Children.Add(MenuItem("demo", IconData.Camera, T("server.nav.demo")));
+        stack.Children.Add(MenuItem("settings", IconData.Gear, T("server.nav.settings")));
         stack.Children.Add(MenuItem("clip", IconData.Clipboard, T("server.nav.clip")));
         stack.Children.Add(MenuItem("log", IconData.Document, T("server.nav.log")));
         Grid.SetRow(stack, 1);

@@ -234,6 +234,39 @@ public sealed partial class MainWindow
         var panel = new StackPanel { Spacing = 16 };
         panel.Children.Add(Heading(T("server.nav.network")));
 
+        // Адрес и порт службы относятся к сети, а не к качеству захвата.
+        var address = Card(T("server.network.address_card"));
+        var addressContent = (StackPanel)address.Child!;
+
+        _portBox = new TextBox { Text = Draft.Port, FontSize = S(15), Width = 160 };
+        _portBox.TextChanged += (_, _) =>
+        {
+            if (_syncing || _building) return;
+            Draft.Port = _portBox?.Text ?? "";
+        };
+        _bindBox = new TextBox { Text = Draft.Bind, FontSize = S(15), Width = 200 };
+        _bindBox.TextChanged += (_, _) =>
+        {
+            if (_syncing || _building) return;
+            Draft.Bind = _bindBox?.Text ?? "";
+        };
+
+        var addressRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 14 };
+        addressRow.Children.Add(Field(T("server.settings.port"), _portBox));
+        addressRow.Children.Add(Field(T("server.settings.bind"), _bindBox));
+        addressContent.Children.Add(addressRow);
+
+        var portNote = new TextBlock
+        {
+            Text = T("server.settings.port_note"),
+            FontSize = S(14),
+            TextWrapping = TextWrapping.Wrap
+        };
+        portNote.Themed(TextBlock.ForegroundProperty, "FlWarnBrush");
+        addressContent.Children.Add(portNote);
+
+        panel.Children.Add(address);
+
         var card = Card(T("server.network.fw_card"));
         var content = (StackPanel)card.Child!;
 
@@ -279,7 +312,10 @@ public sealed partial class MainWindow
 
         panel.Children.Add(how);
 
-        return new ScrollViewer { Content = panel, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled };
+        return Section(
+            new ScrollViewer { Content = panel, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled },
+            Action(T("btn.apply"), async () => await SaveConfigAsync(restart: false)),
+            Action(T("server.settings.apply_restart"), async () => await SaveConfigAsync(restart: true), secondary: true));
     }
 
     private async Task FirewallPortAsync()

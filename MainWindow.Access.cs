@@ -160,6 +160,18 @@ public sealed partial class MainWindow
             Action(T("server.access.btn.reset"), async () => await ResetAsync(), secondary: true));
     }
 
+    /// <summary>Убрать с экрана исходный ключ, который уже отозван или больше не действует.</summary>
+    private static void ClearDisplayedDeviceKey()
+    {
+        Draft.DeviceKey = "";
+        Draft.DeviceKeyVisible = false;
+        if (_deviceKeyBox is not null)
+        {
+            _deviceKeyBox.Text = "";
+            _deviceKeyBox.IsVisible = false;
+        }
+    }
+
     /// <summary>Показать список доверенных устройств и их состояние.</summary>
     private static async Task RefreshDevicesAsync()
     {
@@ -198,6 +210,8 @@ public sealed partial class MainWindow
 
         if (activeDevices.Count == 0)
         {
+            // Активных ключей нет — показанный ранее сырой ключ уже бесполезен.
+            ClearDisplayedDeviceKey();
             _devicesList.Children.Add(new TextBlock
             {
                 Text = T("server.access.devices_empty"),
@@ -236,6 +250,7 @@ public sealed partial class MainWindow
                     await Message(T("server.access.msg.revoke_error_title"), error, error: true);
                     return;
                 }
+                ClearDisplayedDeviceKey();
                 await RefreshDevicesAsync();
             }, secondary: true);
             revoke.Margin = new Thickness(10, 0, 0, 0);

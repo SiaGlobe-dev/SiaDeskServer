@@ -29,6 +29,17 @@ public partial class StandardWindow : Window
     public StandardWindow()
     {
         Avalonia.Markup.Xaml.AvaloniaXamlLoader.Load(this);
+        FontSize = UiTypography.Px(18);
+        if (this.FindControl<TextBlock>("TitleText") is { } titleStyle)
+        {
+            titleStyle.FontSize = UiTypography.Px(24);
+        }
+        if (this.FindControl<TextBlock>("SubtitleText") is { } subtitleStyle)
+        {
+            subtitleStyle.FontSize = UiTypography.Px(16);
+            subtitleStyle.FontWeight = Avalonia.Media.FontWeight.Normal;
+            subtitleStyle.Opacity = 1;
+        }
 
         if (this.FindControl<ContentControl>("InstanceInfoBarHost") is { } infoHost)
         {

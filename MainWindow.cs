@@ -71,6 +71,7 @@ public sealed partial class MainWindow : Window
     private static bool _syncing;
     private static bool _rebuildQueued;
     private static double _appliedFontSize = -1;
+    private static double _appliedZoom = -1;
 
     private static class IconData
     {
@@ -118,11 +119,12 @@ public sealed partial class MainWindow : Window
         ExtendClientAreaToDecorationsHint = true;
         ExtendClientAreaTitleBarHeightHint = 58;
         TransparencyLevelHint = new[] { WindowTransparencyLevel.None };
-        FontSize = 15;
+        FontSize = S(18);
         this.Themed(TemplatedControl.BackgroundProperty, "FlBgBrush");
         this.Themed(TemplatedControl.FontFamilyProperty, "FlUiFont");
 
-        try { _appliedFontSize = SettingsKit.Current.FontSize; } catch { _appliedFontSize = 20; }
+        try { _appliedFontSize = SettingsKit.Current.FontSize; _appliedZoom = SettingsKit.Current.Zoom; }
+        catch { _appliedFontSize = 20; _appliedZoom = 1; }
 
         Localizer.Instance.PropertyChanged += OnLocalizerChanged;
         ThemeManager.Changed += OnThemeChanged;
@@ -197,13 +199,15 @@ public sealed partial class MainWindow : Window
 
     private static string TF(string key, params object[] args) => Localizer.Instance.Format(key, args);
 
-    /// <summary>Размер шрифта от общего «шрифта программы» (база — 20), как в старом окне.</summary>
+    /// <summary>
+    /// Размер по новой шкале SiaUpdater: K = Zoom × FontSize / 20.
+    /// Старые проектные токены 11–13 поднимаем до служебных 16, а 14–17 —
+    /// до основных 18; крупные значения уже совпадают с новой шкалой.
+    /// </summary>
     private static double S(double size)
     {
-        double scale = 20;
-        try { scale = SettingsKit.Current.FontSize; } catch { }
-        if (scale <= 0) scale = 20;
-        return Math.Max(10, Math.Round(size * scale / 20.0));
+        var design = size <= 13 ? 16 : size <= 17 ? 18 : size;
+        return UiTypography.Px(design);
     }
 
     private static IBrush ThemeBrush(string key)
@@ -329,7 +333,7 @@ public sealed partial class MainWindow : Window
         titles.Children.Add(new TextBlock
         {
             Text = T("app.name"),
-            FontSize = S(18),
+            FontSize = S(24),
             FontWeight = FontWeight.Bold,
             VerticalAlignment = VerticalAlignment.Center,
             TextTrimming = TextTrimming.CharacterEllipsis,
@@ -338,9 +342,9 @@ public sealed partial class MainWindow : Window
         titles.Children.Add(new TextBlock
         {
             Text = T("app.subtitle"),
-            FontSize = S(11),
-            FontWeight = FontWeight.SemiBold,
-            Opacity = 0.84,
+            FontSize = S(16),
+            FontWeight = FontWeight.Normal,
+            Opacity = 1,
             VerticalAlignment = VerticalAlignment.Center,
             TextTrimming = TextTrimming.CharacterEllipsis,
             MaxWidth = 360
@@ -372,7 +376,7 @@ public sealed partial class MainWindow : Window
                      ("zh", "ZH", "lang.zh_tip")
                  })
         {
-            var lang = new Button { Content = label, Tag = code, FontSize = 12 };
+            var lang = new Button { Content = label, Tag = code, FontSize = S(16) };
             lang.Classes.Add("langBtn");
             lang.Classes.Set("active", Localizer.Instance.Language == code);
             ToolTip.SetTip(lang, T(tip));
@@ -396,7 +400,7 @@ public sealed partial class MainWindow : Window
         {
             var spec = ThemeManager.Find(id);
             if (spec is null) continue;
-            var theme = new Button { Content = spec.DisplayName, Tag = id, FontSize = 12 };
+            var theme = new Button { Content = spec.DisplayName, Tag = id, FontSize = S(16) };
             theme.Classes.Add("themeBtn");
             theme.Classes.Set("active", string.Equals(ThemeManager.Current.Id, id, StringComparison.OrdinalIgnoreCase));
             ToolTip.SetTip(theme, T(tip));
@@ -877,8 +881,9 @@ public sealed partial class MainWindow : Window
 
     private void OnSettingsChanged(UiSettings ui)
     {
-        if (Math.Abs(ui.FontSize - _appliedFontSize) < 0.01) return;
+        if (Math.Abs(ui.FontSize - _appliedFontSize) < 0.01 && Math.Abs(ui.Zoom - _appliedZoom) < 0.001) return;
         _appliedFontSize = ui.FontSize;
+        _appliedZoom = ui.Zoom;
         ScheduleRebuild();
     }
 
@@ -999,7 +1004,7 @@ public sealed partial class MainWindow : Window
             content.Children.Add(new TextBlock
             {
                 Text = title,
-                FontSize = S(18),
+                FontSize = S(20),
                 FontWeight = FontWeight.Bold
             }.Body());
         }
@@ -1066,7 +1071,7 @@ public sealed partial class MainWindow : Window
         {
             Text = label,
             FontSize = S(14)
-        }.Muted());
+        }.Body());
         stack.Children.Add(input);
         return stack;
     }
@@ -1079,7 +1084,7 @@ public sealed partial class MainWindow : Window
             Text = label,
             FontSize = S(15),
             VerticalAlignment = VerticalAlignment.Center
-        }.Muted();
+        }.Body();
         Grid.SetColumn(text, 0);
         Grid.SetColumn(input, 1);
         grid.Children.Add(text);

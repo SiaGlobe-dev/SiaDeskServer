@@ -57,12 +57,12 @@ public sealed class ApplicationSettingsWindow : StandardWindow
 
     private TextBlock Heading(string key) => new TextBlock
     {
-        Text = T(key), FontSize = 20, FontWeight = FontWeight.Bold, Margin = new Thickness(0, 0, 0, 4)
+        Text = T(key), FontSize = UiTypography.Px(20), FontWeight = FontWeight.Bold, Margin = new Thickness(0, 0, 0, 4)
     }.Accent();
 
     private TextBlock Note(string key) => new TextBlock
     {
-        Text = T(key), FontSize = 14, Margin = new Thickness(0, 0, 0, 10), Opacity = 0.88
+        Text = T(key), FontSize = UiTypography.Px(16), Margin = new Thickness(0, 0, 0, 10)
     }.Muted();
 
     private Border Card(Control content) => new Border { Child = content, Margin = new Thickness(0, 0, 0, 14) }.Card();
@@ -78,7 +78,7 @@ public sealed class ApplicationSettingsWindow : StandardWindow
 
             panel.Children.Add(new TextBlock
             {
-                Text = T("settings.heading"), FontSize = 28, FontWeight = FontWeight.Bold,
+                Text = T("settings.heading"), FontSize = UiTypography.Px(24), FontWeight = FontWeight.Bold,
                 Margin = new Thickness(0, 0, 0, 4)
             }.Accent());
             panel.Children.Add(Note("settings.lead"));
@@ -136,7 +136,7 @@ public sealed class ApplicationSettingsWindow : StandardWindow
             var fontRow = new StackPanel { Orientation = Orientation.Horizontal, Children = { fontSlider, fontValue } };
             fontRow.Children.Add(new TextBlock
             {
-                Text = T("settings.font_hint"), FontSize = 13, VerticalAlignment = VerticalAlignment.Center
+                Text = T("settings.font_hint"), FontSize = UiTypography.Px(16), VerticalAlignment = VerticalAlignment.Center
             }.Muted());
 
             var zoomValue = new TextBlock { Text = ((int)Math.Round(ui.Zoom * 100)).ToString(CultureInfo.InvariantCulture) + "%", Width = 70 }.Accent();
@@ -197,10 +197,10 @@ public sealed class ApplicationSettingsWindow : StandardWindow
 
             // Подвал: каноническая подпись и ссылка на сайт.
             var footer = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 14, VerticalAlignment = VerticalAlignment.Center };
-            footer.Children.Add(new TextBlock { Text = T("footer.brand"), FontSize = 13 }.Muted());
-            footer.Children.Add(new TextBlock { Text = T("footer.license"), FontSize = 13 }.Muted());
+            footer.Children.Add(new TextBlock { Text = T("footer.brand"), FontSize = UiTypography.Px(16) }.Body());
+            footer.Children.Add(new TextBlock { Text = T("footer.license"), FontSize = UiTypography.Px(16) }.Body());
             footer.Children.Add(FooterSiteButton());
-            footer.Children.Add(new TextBlock { Text = T("footer.developer"), FontSize = 13 }.Muted());
+            footer.Children.Add(new TextBlock { Text = T("footer.developer"), FontSize = UiTypography.Px(16) }.Body());
             panel.Children.Add(footer);
 
             var doneRow = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 14, 0, 0) };
@@ -229,7 +229,7 @@ public sealed class ApplicationSettingsWindow : StandardWindow
             ColumnDefinitions = new ColumnDefinitions("230,*"),
             Margin = new Thickness(0, 3, 0, 3)
         };
-        var label = new TextBlock { Text = T(key), FontWeight = FontWeight.SemiBold, VerticalAlignment = VerticalAlignment.Center }.Muted();
+        var label = new TextBlock { Text = T(key), FontWeight = FontWeight.SemiBold, VerticalAlignment = VerticalAlignment.Center }.Body();
         var val = new TextBlock { Text = value, VerticalAlignment = VerticalAlignment.Center, TextWrapping = TextWrapping.Wrap }.Body();
         Grid.SetColumn(label, 0);
         Grid.SetColumn(val, 1);

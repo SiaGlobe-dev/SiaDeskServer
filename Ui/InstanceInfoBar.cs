@@ -18,7 +18,7 @@ public sealed class InstanceInfoBar : Border
 
     private readonly TextBlock _text = new()
     {
-        FontSize = 12,
+        FontSize = 16,
         FontWeight = FontWeight.SemiBold,
         VerticalAlignment = VerticalAlignment.Center,
         TextTrimming = TextTrimming.CharacterEllipsis
@@ -33,7 +33,8 @@ public sealed class InstanceInfoBar : Border
         _owner = owner;
         _textProvider = textProvider;
         _copyProvider = copyProvider;
-        Height = 24;
+        _text.FontSize = UiTypography.Px(16);
+        Height = UiTypography.Px(28);
         Padding = new Thickness(14, 0, 12, 0);
         BorderThickness = new Thickness(0, 0, 0, 1);
         this.Themed(Border.BackgroundProperty, "FlPanelBrush");

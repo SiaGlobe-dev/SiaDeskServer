@@ -23,6 +23,7 @@ public sealed partial class MainWindow
     private static TextBox? _deviceKeyBox;
     private static StackPanel? _devicesList;
     private static TextBlock? _devicesStatus;
+    private static ToggleSwitch? _trustLanSwitch;
 
     private Control BuildAccess()
     {
@@ -37,6 +38,23 @@ public sealed partial class MainWindow
             FontSize = S(14),
             TextWrapping = TextWrapping.Wrap
         }.Muted());
+        _trustLanSwitch = new ToggleSwitch
+        {
+            Content = T("server.access.lan_toggle"),
+            OnContent = T("switch.on"),
+            OffContent = T("switch.off"),
+            FontSize = S(15),
+            IsChecked = Draft.TrustLan,
+            Margin = new Thickness(0, 6, 0, 0)
+        };
+        _trustLanSwitch.IsCheckedChanged += (_, _) =>
+        {
+            if (_syncing || _building) return;
+            var on = _trustLanSwitch?.IsChecked == true;
+            Draft.TrustLan = on;
+            _ = SaveTrustLanAsync(on);
+        };
+        lanContent.Children.Add(_trustLanSwitch);
         panel.Children.Add(lanCard);
 
         var card = Card(T("server.access.owner_card"));
@@ -158,6 +176,15 @@ public sealed partial class MainWindow
             new ScrollViewer { Content = panel, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled },
             Action(T("server.access.btn.save_password"), async () => await SavePasswordAsync()),
             Action(T("server.access.btn.reset"), async () => await ResetAsync(), secondary: true));
+    }
+
+    /// <summary>Включить/выключить доверие к локальной сети (в локалке ключ не спрашиваем).</summary>
+    private static async Task SaveTrustLanAsync(bool on)
+    {
+        var error = await ServerApi.SaveConfigAsync(new JsonObject { ["trust_local_network"] = on });
+        if (error is not null) Program.Log("локальная сеть: " + error);
+        else Program.Log("локальная сеть доверенная: " + (on ? "включена" : "выключена"));
+        await RefreshDevicesAsync();
     }
 
     /// <summary>Убрать с экрана исходный ключ, который уже отозван или больше не действует.</summary>

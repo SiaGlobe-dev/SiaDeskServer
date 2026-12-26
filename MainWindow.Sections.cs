@@ -404,6 +404,8 @@ public sealed partial class MainWindow
             if (_scaleSlider is not null) _scaleSlider.Value = Draft.Scale;
             Draft.DrawCursor = status["draw_cursor"]?.GetValue<bool>() ?? false;
             if (_cursorBox is not null) _cursorBox.IsChecked = Draft.DrawCursor;
+            Draft.TrustLan = status["trust_local_network"]?.GetValue<bool>() ?? true;
+            if (_trustLanSwitch is not null) _trustLanSwitch.IsChecked = Draft.TrustLan;
             Draft.Port = status["port"]?.ToString() ?? "48803";
             if (_portBox is not null) _portBox.Text = Draft.Port;
             Draft.Bind = status["bind"]?.ToString() ?? "0.0.0.0";

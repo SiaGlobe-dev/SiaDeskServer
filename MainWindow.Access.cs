@@ -1,5 +1,6 @@
 /* MIT License · Copyright (c) 2026 Elena Me, SiaGlobe, SiaPLC. Source: http://siaplc.ru · Part of SIA GLOBE Ecosystem. · MANIFEST-CODE-MIT */
 using System;
+using System.Collections.Generic;
 using System.Text.Json.Nodes;
 using System.Threading.Tasks;
 using Avalonia;
@@ -205,8 +206,23 @@ public sealed partial class MainWindow
                 ? T("server.access.devices_required")
                 : T("server.access.devices_none_hint");
 
+        // Сервис хранит отозванные ключи в журнале (revoked=true) и отдаёт полный
+        // список для аудита. В рабочем списке «Доступ» показываем только действующие:
+        // отозванный ключ больше нельзя использовать, поэтому он не должен занимать
+        // строку рядом с активными. Хранилище и API не меняем.
         var devices = data["devices"] as JsonArray;
-        if (devices is null || devices.Count == 0)
+        var activeDevices = new List<JsonObject>();
+        if (devices is not null)
+        {
+            foreach (var node in devices)
+            {
+                if (node is not JsonObject device) continue;
+                var revoked = device["revoked"]?.GetValue<bool>() ?? false;
+                if (!revoked) activeDevices.Add(device);
+            }
+        }
+
+        if (activeDevices.Count == 0)
         {
             _devicesList.Children.Add(new TextBlock
             {
@@ -216,19 +232,17 @@ public sealed partial class MainWindow
             return;
         }
 
-        foreach (var node in devices)
+        foreach (var device in activeDevices)
         {
-            if (node is not JsonObject device) continue;
             var id = device["id"]?.ToString() ?? "";
             var name = device["name"]?.ToString() ?? T("server.access.device_unnamed");
-            var revoked = device["revoked"]?.GetValue<bool>() ?? false;
             var created = device["created_at"]?.ToString() ?? "";
             var used = device["last_used"]?.ToString() ?? "";
 
             var row = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto") };
             var text = new TextBlock
             {
-                Text = name + (revoked ? T("server.access.device_revoked_suffix") : T("server.access.device_active_suffix")) +
+                Text = name + T("server.access.device_active_suffix") +
                        "\n" + T("server.access.device_created") + created +
                        (used.Length > 0 ? T("server.access.device_used") + used : "") +
                        "\n" + T("server.access.device_id") + id,
@@ -236,27 +250,24 @@ public sealed partial class MainWindow
                 TextWrapping = TextWrapping.Wrap,
                 VerticalAlignment = VerticalAlignment.Center
             };
-            text.Themed(TextBlock.ForegroundProperty, revoked ? "FlMutedBrush" : "FlTextBrush");
+            text.Themed(TextBlock.ForegroundProperty, "FlTextBrush");
             Grid.SetColumn(text, 0);
             row.Children.Add(text);
 
-            if (!revoked)
+            var revoke = Action(T("server.access.btn.revoke"), async () =>
             {
-                var revoke = Action(T("server.access.btn.revoke"), async () =>
+                var error = await ServerApi.RevokeDeviceAsync(id);
+                if (error is not null)
                 {
-                    var error = await ServerApi.RevokeDeviceAsync(id);
-                    if (error is not null)
-                    {
-                        await Message(T("server.access.msg.revoke_error_title"), error, error: true);
-                        return;
-                    }
-                    await RefreshDevicesAsync();
-                }, secondary: true);
-                revoke.Margin = new Thickness(10, 0, 0, 0);
-                revoke.VerticalAlignment = VerticalAlignment.Center;
-                Grid.SetColumn(revoke, 1);
-                row.Children.Add(revoke);
-            }
+                    await Message(T("server.access.msg.revoke_error_title"), error, error: true);
+                    return;
+                }
+                await RefreshDevicesAsync();
+            }, secondary: true);
+            revoke.Margin = new Thickness(10, 0, 0, 0);
+            revoke.VerticalAlignment = VerticalAlignment.Center;
+            Grid.SetColumn(revoke, 1);
+            row.Children.Add(revoke);
 
             var border = new Border { Padding = new Thickness(12, 10), Child = row };
             border.Themed(Border.BackgroundProperty, "FlPanelAltBrush");

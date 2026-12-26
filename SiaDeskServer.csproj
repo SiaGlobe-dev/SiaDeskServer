@@ -20,9 +20,9 @@
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
     <SelfContained>false</SelfContained>
     <AvaloniaUseCompiledBindingsByDefault>false</AvaloniaUseCompiledBindingsByDefault>
-    <Version>0.1.111</Version>
-    <FileVersion>0.1.111</FileVersion>
-    <AssemblyVersion>0.1.111</AssemblyVersion>
+    <Version>0.1.112</Version>
+    <FileVersion>0.1.112</FileVersion>
+    <AssemblyVersion>0.1.112</AssemblyVersion>
   </PropertyGroup>
 
   <ItemGroup>
@@ -33,10 +33,10 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\..\SiaKitsLab\Kits\SiaChromeKit\SiaChromeKit.csproj" />
-    <ProjectReference Include="..\..\..\SiaKitsLab\Kits\SiaHeaderKit\SiaHeaderKit.csproj" />
-    <ProjectReference Include="..\..\..\SiaKitsLab\Kits\SiaSettingsKit\SiaSettingsKit.csproj" />
-    <ProjectReference Include="..\..\..\SiaKitsLab\Kits\SiaButtonKit\SiaButtonKit.csproj" />
+    <ProjectReference Include="..\..\SiaKitsLab\Kits\SiaChromeKit\SiaChromeKit.csproj" />
+    <ProjectReference Include="..\..\SiaKitsLab\Kits\SiaHeaderKit\SiaHeaderKit.csproj" />
+    <ProjectReference Include="..\..\SiaKitsLab\Kits\SiaSettingsKit\SiaSettingsKit.csproj" />
+    <ProjectReference Include="..\..\SiaKitsLab\Kits\SiaButtonKit\SiaButtonKit.csproj" />
   </ItemGroup>
   <ItemGroup>
     <AvaloniaResource Include="Assets\icon.ico" />

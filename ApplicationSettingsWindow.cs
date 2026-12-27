@@ -109,6 +109,7 @@ public sealed class ApplicationSettingsWindow : StandardWindow
                     MinWidth = 64, HorizontalContentAlignment = HorizontalAlignment.Center
                 };
                 if (Localizer.Instance.Language == item.Item1) button.Primary(); else button.Ghost();
+                button.FontWeight = FontWeight.Normal;
                 ToolTip.SetTip(button, T(item.Item3));
                 button.Click += (_, _) => Localizer.Instance.SetLanguage(item.Item1, persist: true);
                 langRow.Children.Add(button);
@@ -125,6 +126,7 @@ public sealed class ApplicationSettingsWindow : StandardWindow
                     HorizontalContentAlignment = HorizontalAlignment.Center
                 };
                 if (ThemeManager.Current.Id == item.Item1) button.Primary(); else button.Ghost();
+                button.FontWeight = FontWeight.Normal;
                 ToolTip.SetTip(button, T(item.Item3));
                 button.Click += (_, _) => ThemeManager.Apply(item.Item1, persist: true);
                 themeRow.Children.Add(button);

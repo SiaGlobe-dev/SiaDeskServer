@@ -2,6 +2,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Text;
 using System.Text.Json.Nodes;
 using System.Threading.Tasks;
 using Avalonia;
@@ -355,7 +356,7 @@ public sealed partial class MainWindow
         {
             IsReadOnly = true,
             AcceptsReturn = true,
-            TextWrapping = TextWrapping.NoWrap,
+            TextWrapping = TextWrapping.Wrap,
             FontSize = S(13),
             MinHeight = 420,
             Height = 560
@@ -377,8 +378,32 @@ public sealed partial class MainWindow
         if (_logBox is null) return;
 
         var text = await ServerApi.LogAsync(300);
-        _logBox.Text = text;
-        _logBox.CaretIndex = text.Length;
+        var stamped = StampJournal(text);
+        _logBox.Text = stamped;
+        // Держим начало первой строки видимым: timestamp обязан быть виден, а не уехать вправо.
+        _logBox.CaretIndex = 0;
+    }
+
+    private static readonly Dictionary<string, string> JournalArrival = new(StringComparer.Ordinal);
+
+    /// <summary>Каждая выводимая запись начинается с ДД.ММ.ГГГГ ЧЧ:ММ:СС.ммм · …; время фиксируется при первом поступлении строки в GUI.</summary>
+    private static string StampJournal(string raw)
+    {
+        var now = DateTime.Now;
+        var builder = new StringBuilder();
+        foreach (string line in raw.Replace("\r\n", "\n").Split('\n'))
+        {
+            if (line.Length == 0) continue;
+            if (!JournalArrival.TryGetValue(line, out string? stamp))
+            {
+                stamp = now.ToString("dd.MM.yyyy HH:mm:ss.fff", CultureInfo.InvariantCulture);
+                JournalArrival[line] = stamp;
+            }
+            if (builder.Length > 0) builder.AppendLine();
+            builder.Append(stamp).Append(" · ").Append(line);
+        }
+        if (JournalArrival.Count > 4000) JournalArrival.Clear();
+        return builder.ToString();
     }
 
     // ===================== обновление состояния =====================

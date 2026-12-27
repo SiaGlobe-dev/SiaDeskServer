@@ -43,12 +43,13 @@ public sealed partial class MainWindow
         _trustLanSwitch = new ToggleSwitch
         {
             Content = T("server.access.lan_toggle"),
-            OnContent = T("switch.on"),
-            OffContent = T("switch.off"),
-            FontSize = S(15),
+            OnContent = T("toggle.on"),
+            OffContent = T("toggle.off"),
+            FontSize = S(18),
             IsChecked = Draft.TrustLan,
             Margin = new Thickness(0, 6, 0, 0)
         };
+        _trustLanSwitch.Classes.Add("sia");
         _trustLanSwitch.IsCheckedChanged += (_, _) =>
         {
             if (_syncing || _building) return;

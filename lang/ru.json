@@ -599,7 +599,7 @@
     "server.demo.status_no_frame_fmt": "{0} · служба не отдаёт кадр",
     "server.demo.status_off_fmt": "{0} · демо выключено в службе",
     "server.demo.sync_wait": "смотрим, что отдаёт служба…",
-    "server.demo.toggle": "Демо включено",
+    "server.demo.toggle": "Демо-режим службы",
     "server.demo.verified_off": " (проверено: выключено)",
     "server.demo.verified_on": " (проверено: включено)",
     "server.enable.busy": "Запускаем службу из папки SiaDeskService…",
@@ -699,6 +699,10 @@
     "header.update_title": "Обновление SiaDeskServer",
     "header.update_opened": "SiaUpdater открыт. Проверьте новую версию и нажмите «Обновить», когда решите.",
     "server.update.missing_updater": "Рядом с SiaDeskServer.exe нет SiaUpdater.exe",
-    "server.update.launch_error": "Не удалось запустить SiaUpdater"
+    "server.update.launch_error": "Не удалось запустить SiaUpdater",
+    "settings.ipc_status_fmt": "● \\\\.\\pipe\\{0} · слушает команд: {1}",
+    "toggle.on": "Вкл",
+    "toggle.off": "Выкл",
+    "settings.font_roles_fmt": "Основной {0} · пояснения {1} · карточки {2} · заголовок {3} px"
   }
 }

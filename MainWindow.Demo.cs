@@ -45,12 +45,13 @@ public sealed partial class MainWindow
         _demoSwitch = new ToggleSwitch
         {
             Content = T("server.demo.toggle"),
-            OnContent = T("switch.on"),
-            OffContent = T("switch.off"),
-            FontSize = S(15),
+            OnContent = T("toggle.on"),
+            OffContent = T("toggle.off"),
+            FontSize = S(18),
             IsChecked = false,
             Margin = new Thickness(0, 6, 0, 0)
         };
+        _demoSwitch.Classes.Add("sia");
         _demoSwitch.IsCheckedChanged += (_, _) =>
         {
             if (_demoSyncing) return;          // это мы сами поставили — службе не шлём

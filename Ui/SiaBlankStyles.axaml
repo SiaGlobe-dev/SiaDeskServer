@@ -222,9 +222,85 @@
       <Setter Property="Background" Value="{DynamicResource FlAccentHoverBrush}"/>
       <Setter Property="BorderBrush" Value="{DynamicResource FlAccentHoverBrush}"/>
     </Style>
+    <Style Selector="Button.zoomStep">
+      <Setter Property="Background" Value="{DynamicResource FlPanelAltBrush}"/>
+      <Setter Property="Foreground" Value="{DynamicResource FlTextBrush}"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource FlLineBrush}"/>
+      <Setter Property="BorderThickness" Value="1.5"/>
+      <Setter Property="CornerRadius" Value="{DynamicResource FlButtonRadius}"/>
+      <Setter Property="MinWidth" Value="46"/>
+      <Setter Property="MinHeight" Value="44"/>
+      <Setter Property="Padding" Value="0"/>
+      <Setter Property="FontWeight" Value="SemiBold"/>
+      <Setter Property="HorizontalContentAlignment" Value="Center"/>
+      <Setter Property="VerticalContentAlignment" Value="Center"/>
+      <Setter Property="Cursor" Value="Hand"/>
+    </Style>
+    <Style Selector="Button.zoomStep:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource FlAccentSoftBrush}"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource FlAccentBrush}"/>
+      <Setter Property="TextBlock.Foreground" Value="{DynamicResource FlTextBrush}"/>
+    </Style>
+    <Style Selector="Button.zoomStep:pressed /template/ ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource FlAccentSoftBrush}"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource FlAccentBrush}"/>
+      <Setter Property="TextBlock.Foreground" Value="{DynamicResource FlTextBrush}"/>
+    </Style>
+    <Style Selector="Button.zoomStep:disabled">
+      <Setter Property="Background" Value="{DynamicResource FlPanelAltBrush}"/>
+      <Setter Property="Foreground" Value="{DynamicResource FlMutedBrush}"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource FlLineBrush}"/>
+      <Setter Property="Opacity" Value="0.65"/>
+    </Style>
     <Style Selector="ToggleSwitch">
       <Setter Property="Foreground" Value="{DynamicResource FlTextBrush}"/>
       <Setter Property="FontSize" Value="15"/>
+    </Style>
+    <!-- ToggleSwitch.sia: дорожка 54×28, бегунок 20 с отступом 3, чёткая рамка Unchecked. -->
+    <Style Selector="ToggleSwitch.sia">
+      <Setter Property="Foreground" Value="{DynamicResource FlTextBrush}"/>
+      <Setter Property="FontWeight" Value="SemiBold"/>
+      <Setter Property="FocusAdorner" Value="{x:Null}"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Template">
+        <ControlTemplate>
+          <StackPanel Orientation="Horizontal" Spacing="10" Background="Transparent">
+            <ContentPresenter Content="{TemplateBinding Content}" VerticalAlignment="Center"
+                              TextBlock.Foreground="{DynamicResource FlTextBrush}"/>
+            <Border Name="Track" Width="54" Height="28" BorderThickness="1.5"
+                    Background="{DynamicResource FlPanelAltBrush}"
+                    BorderBrush="{DynamicResource FlBorderBrush}"
+                    CornerRadius="{DynamicResource FlToggleTrackRadius}" VerticalAlignment="Center">
+              <Grid Name="PART_MovingKnobs">
+                <Border Name="Knob" Width="20" Height="20" Margin="3" HorizontalAlignment="Left"
+                        VerticalAlignment="Center" Background="{DynamicResource FlTextBrush}"
+                        CornerRadius="{DynamicResource FlToggleKnobRadius}"/>
+              </Grid>
+            </Border>
+            <TextBlock Name="StateOn" Text="{TemplateBinding OnContent}" FontWeight="SemiBold"
+                       Foreground="{DynamicResource FlAccentBrush}" VerticalAlignment="Center" IsVisible="False"/>
+            <TextBlock Name="StateOff" Text="{TemplateBinding OffContent}" FontWeight="SemiBold"
+                       Foreground="{DynamicResource FlMutedBrush}" VerticalAlignment="Center"/>
+          </StackPanel>
+        </ControlTemplate>
+      </Setter>
+    </Style>
+    <Style Selector="ToggleSwitch.sia:checked /template/ Border#Track">
+      <Setter Property="Background" Value="{DynamicResource FlAccentBrush}"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource FlAccentBrush}"/>
+    </Style>
+    <Style Selector="ToggleSwitch.sia:checked /template/ Border#Knob">
+      <Setter Property="Background" Value="{DynamicResource FlLogoFgBrush}"/>
+      <Setter Property="HorizontalAlignment" Value="Right"/>
+    </Style>
+    <Style Selector="ToggleSwitch.sia:pointerover /template/ Border#Track">
+      <Setter Property="BorderBrush" Value="{DynamicResource FlAccentBrush}"/>
+    </Style>
+    <Style Selector="ToggleSwitch.sia:checked /template/ TextBlock#StateOn">
+      <Setter Property="IsVisible" Value="True"/>
+    </Style>
+    <Style Selector="ToggleSwitch.sia:checked /template/ TextBlock#StateOff">
+      <Setter Property="IsVisible" Value="False"/>
     </Style>
     <Style Selector="RadioButton">
       <Setter Property="Foreground" Value="{DynamicResource FlTextBrush}"/>

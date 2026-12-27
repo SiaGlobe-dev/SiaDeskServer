@@ -395,7 +395,8 @@ public sealed partial class MainWindow : Window
                  {
                      ("luma-1", "theme.luma_tip"),
                      ("vectra-9", "theme.vectra_tip"),
-                     ("kiber-7", "theme.kiber_tip")
+                     ("kiber-7", "theme.kiber_tip"),
+                     ("qubit-11", "theme.qubit_tip")
                  })
         {
             var spec = ThemeManager.Find(id);
@@ -478,22 +479,22 @@ public sealed partial class MainWindow : Window
 
     private Control BuildFooter()
     {
-        var border = new Border { MinHeight = 58, Padding = new Thickness(16, 6) };
+        var border = new Border { MinHeight = 38, Padding = new Thickness(16, 6) };
         border.Themed(Border.BackgroundProperty, "FlHeaderBrush");
         border.Themed(Border.BorderBrushProperty, "FlLineBrush");
         border.BorderThickness = new Thickness(0, 1, 0, 0);
 
-        // Авторская строка всегда по центру окна; версия — отдельной центрированной
-        // строкой ниже, чтобы не сдвигать центр влево и не наезжать на подпись.
-        var stack = new StackPanel
+        // Канон SiaBlank: авторская строка строго по центру, справа только полужирная версия.
+        // IPC-статус живёт в настройках, в карточке «О программе и разработчик».
+        var grid = new Grid
         {
-            Spacing = 1,
-            HorizontalAlignment = HorizontalAlignment.Center,
+            ColumnDefinitions = new ColumnDefinitions("*,Auto,*"),
             VerticalAlignment = VerticalAlignment.Center
         };
-        var left = new WrapPanel
+        var authors = new StackPanel
         {
             Orientation = Orientation.Horizontal,
+            Spacing = 12,
             HorizontalAlignment = HorizontalAlignment.Center,
             VerticalAlignment = VerticalAlignment.Center
         };
@@ -501,40 +502,58 @@ public sealed partial class MainWindow : Window
         TextBlock FooterText(string text, bool bold = false) => new TextBlock
         {
             Text = text,
-            FontSize = S(12),
+            FontSize = S(16),
             FontWeight = bold ? FontWeight.Bold : FontWeight.Normal,
+            FontFamily = new FontFamily("Segoe UI"),
+            TextAlignment = TextAlignment.Center,
             VerticalAlignment = VerticalAlignment.Center,
-            Margin = new Thickness(0, 0, 14, 0)
+            Margin = new Thickness(0)
         }.Themed(TextBlock.ForegroundProperty, "FlHeaderTextBrush");
 
-        left.Children.Add(FooterText(T("footer.brand"), bold: true));
-
-        var site = new Button { Content = T("footer.website"), FontSize = S(12), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 14, 0) };
-        site.Classes.Add("link");
-        site.Click += (_, _) =>
+        Button FooterLink(string label, string url)
         {
-            try
+            var link = new Button
             {
-                Process.Start(new ProcessStartInfo("https://siaplc.ru") { UseShellExecute = true });
-            }
-            catch (Exception ex) { Program.Log("сайт: " + ex.Message); }
-        };
-        left.Children.Add(site);
-        left.Children.Add(FooterText(T("footer.developer")));
-        left.Children.Add(FooterText(T("footer.license")));
-        stack.Children.Add(left);
+                Content = label, FontSize = S(16), FontWeight = FontWeight.SemiBold,
+                FontFamily = new FontFamily("Segoe UI"),
+                HorizontalContentAlignment = HorizontalAlignment.Center,
+                VerticalAlignment = VerticalAlignment.Center, Padding = new Thickness(0), MinHeight = 0
+            };
+            link.Classes.Add("link");
+            link.Click += (_, _) =>
+            {
+                try { Process.Start(new ProcessStartInfo(url) { UseShellExecute = true }); }
+                catch (Exception ex) { Program.Log("ссылка: " + ex.Message); }
+            };
+            return link;
+        }
+
+        authors.Children.Add(FooterText(T("footer.brand"), bold: true));
+        authors.Children.Add(FooterText("·"));
+        authors.Children.Add(FooterLink(T("footer.website"), "https://siaplc.ru"));
+        authors.Children.Add(FooterText("·"));
+        authors.Children.Add(FooterText(T("footer.developer")));
+        authors.Children.Add(FooterText("·"));
+        authors.Children.Add(FooterLink("https://vk.ru", "https://vk.ru"));
+        authors.Children.Add(FooterText("·"));
+        authors.Children.Add(FooterText(T("footer.license")));
+        Grid.SetColumn(authors, 1);
+        grid.Children.Add(authors);
 
         var version = new TextBlock
         {
-            Text = AppInfo.Version + " · " + AppInfo.Build,
-            FontSize = S(12),
+            Text = "v" + AppInfo.Version + " · " + AppInfo.Build,
+            FontSize = S(16),
             FontWeight = FontWeight.Bold,
-            HorizontalAlignment = HorizontalAlignment.Center,
+            FontFamily = new FontFamily("Segoe UI"),
+            TextAlignment = TextAlignment.Center,
+            HorizontalAlignment = HorizontalAlignment.Right,
             VerticalAlignment = VerticalAlignment.Center
         }.Themed(TextBlock.ForegroundProperty, "FlHeaderTextBrush");
-        stack.Children.Add(version);
+        Grid.SetColumn(version, 2);
+        grid.Children.Add(version);
 
-        border.Child = stack;
+        border.Child = grid;
         return border;
     }
 

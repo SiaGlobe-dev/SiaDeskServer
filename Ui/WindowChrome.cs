@@ -67,6 +67,25 @@ public static class WindowChrome
         window.Height = Math.Max(logicalHeight, window.MinHeight);
     }
 
+    /// <summary>SiaBlank canon: settings ≈85 % owner width/height (min 880), ≤90 %/88 %, centered on owner.</summary>
+    public static void FitProportionalToOwner(Window window)
+    {
+        Window? owner = window.Owner as Window;
+        if (owner is null) { ApplyWorkAreaFit(window, 1122, 748, 880, 560); return; }
+        double parentWidth = owner.WindowState == WindowState.Normal && owner.Width > 0 ? owner.Width : owner.Bounds.Width;
+        double parentHeight = owner.WindowState == WindowState.Normal && owner.Height > 0 ? owner.Height : owner.Bounds.Height;
+        if (parentWidth <= 0 || parentHeight <= 0) return;
+        window.Width = Math.Min(Math.Max(parentWidth * 0.85, 880), parentWidth * 0.90);
+        window.Height = Math.Min(Math.Max(parentHeight * 0.85, 560), parentHeight * 0.88);
+        window.WindowStartupLocation = WindowStartupLocation.CenterOwner;
+        var screen = window.Screens.ScreenFromWindow(owner) ?? window.Screens.Primary ?? window.Screens.All.FirstOrDefault();
+        double scaling = screen?.Scaling is > 0 ? screen.Scaling : 1.0;
+        PixelPoint center = owner.PointToScreen(new Point(parentWidth / 2.0, parentHeight / 2.0));
+        window.Position = new PixelPoint(
+            (int)Math.Round(center.X - window.Width * scaling / 2.0),
+            (int)Math.Round(center.Y - window.Height * scaling / 2.0));
+    }
+
     public static double WorkAreaHeightLimit(Window window, double fraction = 0.94)
     {
         var screen = window.Screens.Primary ?? window.Screens.All.FirstOrDefault();

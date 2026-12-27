@@ -112,7 +112,7 @@ public sealed partial class MainWindow
     /// <summary>Строка в журнал буфера: новые сверху, чтобы свежее было на виду.</summary>
     private static void AddClipLine(string line)
     {
-        var text = DateTime.Now.ToString("HH:mm:ss") + " · " + line;
+        var text = DateTime.Now.ToString("dd.MM.yyyy HH:mm:ss.fff", System.Globalization.CultureInfo.InvariantCulture) + " · " + line;
 
         _clipLines.Insert(0, text);
         if (_clipLines.Count > 300) _clipLines.RemoveAt(_clipLines.Count - 1);

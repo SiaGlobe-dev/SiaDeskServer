@@ -21,6 +21,10 @@ namespace SiaDeskServer;
 public static class ApiServer
 {
     private static int _port = 48956;
+    private static int _commandCount;
+
+    /// <summary>Счётчик фактически обработанных локальных IPC-запросов для статуса в настройках.</summary>
+    public static int CommandCount => Volatile.Read(ref _commandCount);
 
     public static void Start(Window window)
     {
@@ -75,6 +79,7 @@ public static class ApiServer
 
             try
             {
+                Interlocked.Increment(ref _commandCount);
                 var path = ctx.Request.Url?.AbsolutePath ?? "/";
                 string body;
 

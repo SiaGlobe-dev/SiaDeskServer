@@ -1,31 +1,28 @@
 /* MIT License · Copyright (c) 2026 Elena Me, SiaGlobe, SiaPLC. Source: http://siaplc.ru · Part of SIA GLOBE Ecosystem. · MANIFEST-CODE-MIT */
 using System;
 using System.Collections.Generic;
-using System.ComponentModel;
-using System.Diagnostics;
-using System.Globalization;
 using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Controls.Primitives;
 using Avalonia.Controls.Shapes;
 using Avalonia.Layout;
 using Avalonia.Media;
-using Avalonia.Media.Imaging;
 using Avalonia.Platform;
 using Avalonia.Threading;
+using SiaGlobe.UI.Kit;
+using SiaGlobe.UI.Kit.Theming;
+using SiaGlobe.UI.Kit.Windows;
 using SiaDeskServer.Ui;
-using SiaSettingsKit;
+using SiaInstanceInfoBar = SiaGlobe.UI.Kit.Controls.SiaInstanceInfoBar;
+using SiaThemeCard = SiaGlobe.UI.Kit.Controls.SiaThemeCard;
 
 namespace SiaDeskServer;
 
 /// <summary>
-/// Пульт службы SiaDeskService в стандарте SiaBlank (Стандарты №1–№2):
-/// своя шапка с брендом, языками, темами, настройками и системными кнопками;
-/// слева разделы, справа карточки состояния, сети, настроек, доступа, буфера и журнала.
-/// Все цвета, радиусы и шрифты — только токены активной темы (Fl…), все строки — Localizer.
+/// Пульт службы SiaDeskService: оболочка, шапка и подвал — SiaGlobe.UI.Kit,
+/// здесь только прикладное тело: разделы, карточки, служба, доступ, буфер и журнал.
 /// </summary>
-public sealed partial class MainWindow : Window
+public sealed partial class MainWindow : SiaShellWindow
 {
     private static MainWindow? _self;
 
@@ -33,8 +30,6 @@ public sealed partial class MainWindow : Window
     private static readonly Dictionary<string, Control> Panels = new();
     private static readonly Dictionary<string, Path> MenuIcons = new();
     private static readonly Dictionary<string, TextBlock> MenuLabels = new();
-    private static readonly Dictionary<string, Button> LangButtons = new();
-    private static readonly Dictionary<string, Button> ThemeButtons = new();
     private static string _section = "access";
 
     // Плашка-уведомление вместо модальных окон: они блокировали окно.
@@ -47,11 +42,7 @@ public sealed partial class MainWindow : Window
 
     /// Панель разделов: в неё смотрят ShowSection и пересборка раздела «Служба».
     private static Panel? _panelHost;
-
-    private static Image? _headerLogo;
-    private static Bitmap? _headerLogoBitmap;
-    private static Button? _maxButton;
-    private static Path? _maxIcon;
+    private SiaInstanceInfoBar? _instanceBar;
 
     private static TrayIcon? _tray;
     private static NativeMenuItem? _trayOpen;
@@ -72,10 +63,12 @@ public sealed partial class MainWindow : Window
     private static bool _rebuildQueued;
     private static double _appliedFontSize = -1;
     private static double _appliedZoom = -1;
+    private static string _appliedLanguage = "";
+    private static string _appliedTheme = "";
 
     private static class IconData
     {
-        // Контуры 24×24 (SiaButtonKit / Стандарт №1), только обводка — цвет задаёт тема.
+        // Локальные контуры 24×24 для навигации; шапка/системные кнопки — ICON-коды ядра.
         public const string Camera =
             "M4,8H8L10,5H14L16,8H20A2,2 0 0 1 22,10V19A2,2 0 0 1 20,21H4A2,2 0 0 1 2,19V10A2,2 0 0 1 4,8Z " +
             "M12,10A4,4 0 1 0 12,18A4,4 0 1 0 12,10Z";
@@ -85,50 +78,20 @@ public sealed partial class MainWindow : Window
             "M5,15A3,3 0 1 1 5,21A3,3 0 1 1 5,15 " +
             "M19,15A3,3 0 1 1 19,21A3,3 0 1 1 19,15 " +
             "M12,9V13 M12,13L5,15 M12,13L19,15";
-        /// <summary>Обновление — Стандарт №1, вариант 01 «круг с одной стрелкой».</summary>
-        public const string Update = "M21 12a9 9 0 1 1-2.64-6.36L21 8 M21 3v5h-5";
-        public const string Gear =
-            "M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08" +
-            "a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74" +
-            "l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25" +
-            "a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25" +
-            "a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08" +
-            "a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38" +
-            "a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z " +
-            "M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z";
         public const string Lock = "M7,11V8A5,5 0 0 1 17,8V11 M5,11H19V21H5Z M12,15V17";
         public const string Clipboard =
             "M9,4H7A2,2 0 0 0 5,6V20A2,2 0 0 0 7,22H17A2,2 0 0 0 19,20V6A2,2 0 0 0 17,4H15 " +
             "M9,4A3,3 0 0 1 15,4 M9,10H15 M9,14H15 M9,18H13";
         public const string Document = "M6,2H14L20,8V22H6Z M14,2V8H20 M9,13H17 M9,17H17";
-        public const string Minimize = "M5 18h14";
-        public const string Maximize = "M5 5h14v14H5z";
-        public const string Restore = "M9 9h10v10H9z M5 15V5h10";
-        public const string Close = "M6 6l12 12 M18 6L6 18";
+        // Навигационный значок раздела «Настройки службы»; это не шестерёнка оболочки ICON-002.
+        public const string Sliders = "M4,7H20 M4,17H20 M9,4V10 M15,14V20";
     }
 
-    public MainWindow()
+    public MainWindow(SiaUiRuntime runtime, DeskProgramHost host) : base(runtime)
     {
         _self = this;
-        Width = 1200;
-        Height = 840;
-        MinWidth = 980;
-        MinHeight = 640;
-        WindowStartupLocation = WindowStartupLocation.CenterScreen;
-        WindowDecorations = WindowDecorations.BorderOnly;
-        ExtendClientAreaToDecorationsHint = true;
-        ExtendClientAreaTitleBarHeightHint = 58;
-        TransparencyLevelHint = new[] { WindowTransparencyLevel.None };
-        FontSize = S(18);
-        this.Themed(TemplatedControl.BackgroundProperty, "FlBgBrush");
-        this.Themed(TemplatedControl.FontFamilyProperty, "FlUiFont");
-
-        try { _appliedFontSize = SettingsKit.Current.FontSize; _appliedZoom = SettingsKit.Current.Zoom; }
-        catch { _appliedFontSize = 20; _appliedZoom = 1; }
-
-        Localizer.Instance.PropertyChanged += OnLocalizerChanged;
-        ThemeManager.Changed += OnThemeChanged;
-        SettingsKit.Changed += OnSettingsChanged;
+        ConfigureShellBaseSize(1536, 912, 980, 640);
+        RememberRuntimeState();
 
         Closing += (_, e) =>
         {
@@ -143,9 +106,8 @@ public sealed partial class MainWindow : Window
             if (_startedHidden) return;
             _startedHidden = true;
 
-            var startHidden = true;
-            try { startHidden = SettingsKit.Current.StartInTray; } catch { }
-            if (!startHidden) return;
+            if (Runtime.State.OpenMaximized) WindowState = WindowState.Maximized;
+            if (!Runtime.State.StartInTray) return;
 
             Hide();
             Program.Log("старт: окно убрано в трей");
@@ -160,7 +122,7 @@ public sealed partial class MainWindow : Window
         };
 
         BuildBody();
-        WindowState = WindowState.Maximized;
+        StatusChanged += OnShellStatusChanged;
 
         // Состояние обновляем само: служба может подняться или упасть.
         _refreshTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
@@ -200,35 +162,16 @@ public sealed partial class MainWindow : Window
     private static string TF(string key, params object[] args) => Localizer.Instance.Format(key, args);
 
     /// <summary>
-    /// Размер по новой шкале SiaUpdater: K = Zoom × FontSize / 20.
-    /// Старые проектные токены 11–13 поднимаем до служебных 16, а 14–17 —
-    /// до основных 18; крупные значения уже совпадают с новой шкалой.
+    /// Проектный размер → роль шрифта ядра от BaseFontSize. Zoom не входит:
+    /// его уже применяет SiaFrameWindow внешним ScaleTransform.
     /// </summary>
     private static double S(double size)
     {
         var design = size <= 13 ? 16 : size <= 17 ? 18 : size;
-        return UiTypography.Px(design);
+        return SiaFontRoles.RoleFor(design, SiaUiBootstrap.Current?.State.FontSize ?? 20);
     }
 
-    private static IBrush ThemeBrush(string key)
-    {
-        if (Application.Current is { } app && app.TryFindResource(key, out var value) && value is IBrush brush)
-            return brush;
-        var t = ThemeManager.Current;
-        string hex = key switch
-        {
-            "FlAlarmBrush" => t.Alarm,
-            "FlWarnBrush" => t.Warn,
-            "FlGreenBrush" => t.Green,
-            "FlAccentBrush" => t.Accent,
-            "FlHeaderTextBrush" => t.HeaderText,
-            "FlPrimaryFgBrush" => t.PrimaryFg,
-            _ => t.Text
-        };
-        return new SolidColorBrush(Color.Parse(hex));
-    }
-
-    // ===================== окно, шапка, подвал =====================
+    // ===================== прикладное тело =====================
 
     private void BuildBody()
     {
@@ -243,50 +186,17 @@ public sealed partial class MainWindow : Window
             Menu.Clear();
             MenuIcons.Clear();
             MenuLabels.Clear();
-            LangButtons.Clear();
-            ThemeButtons.Clear();
             Panels.Clear();
-            _maxIcon = null;
-            _maxButton = null;
-            _headerLogo = null;
-            _headerLogoBitmap?.Dispose();
-            _headerLogoBitmap = null;
 
-            Title = T("app.title") + " · " + AppInfo.Version + " · " + AppInfo.Build;
-
-            var outer = new Border { ClipToBounds = true };
-            outer.Themed(Border.BackgroundProperty, "FlAccentBrush");
-            outer.Themed(Border.PaddingProperty, "FlWindowBorderThickness");
-
-            var inner = new Border { ClipToBounds = true };
-            inner.Themed(Border.BackgroundProperty, "FlBgBrush");
-
-            var layout = new Grid
-            {
-                RowDefinitions = new RowDefinitions("Auto,Auto,*,Auto"),
-                Background = Brushes.Transparent
-            };
-
-            var header = BuildHeader();
-            Grid.SetRow(header, 0);
-            layout.Children.Add(header);
-
-            var instanceBar = new InstanceInfoBar(this,
-                () => TF("instance.server_id_fmt", AppInfo.InstanceId), () => AppInfo.InstanceId);
-            Grid.SetRow(instanceBar, 1);
-            layout.Children.Add(instanceBar);
-
-            var body = BuildBodyLayout();
-            Grid.SetRow(body, 2);
-            layout.Children.Add(body);
-
-            var footer = BuildFooter();
-            Grid.SetRow(footer, 3);
-            layout.Children.Add(footer);
-
-            inner.Child = layout;
-            outer.Child = inner;
-            Content = outer;
+            // Полоса ID живёт в TopStripHost ядра и переживает пересборку только Body.
+            _instanceBar ??= new SiaInstanceInfoBar(
+                Runtime,
+                this,
+                () => TF("instance.server_id_fmt", AppInfo.InstanceId),
+                () => AppInfo.InstanceId,
+                () => UiPreferences.ShowInstanceId);
+            SetTopStrip(_instanceBar);
+            Body = BuildBodyLayout();
 
             if (!Panels.ContainsKey(_section)) _section = "access";
             ShowSection(_section);
@@ -298,265 +208,6 @@ public sealed partial class MainWindow : Window
         }
     }
 
-    private Control BuildHeader()
-    {
-        var header = new Border { Height = 58 };
-        header.Themed(Border.BackgroundProperty, "FlHeaderBrush");
-        header.Themed(Border.BorderBrushProperty, "FlLineBrush");
-        header.BorderThickness = new Thickness(0, 0, 0, 1);
-
-        var grid = new Grid
-        {
-            ColumnDefinitions = new ColumnDefinitions("*,Auto,*"),
-            Margin = new Thickness(10, 0, 0, 0)
-        };
-
-        // Бренд: знак Ss меняется вместе с темой (tray-ss-<тема>.png).
-        var brand = new StackPanel
-        {
-            Orientation = Orientation.Horizontal,
-            Spacing = 10,
-            VerticalAlignment = VerticalAlignment.Center,
-            Margin = new Thickness(4, 0, 0, 0)
-        };
-
-        _headerLogo = new Image { Width = 30, Height = 30, VerticalAlignment = VerticalAlignment.Center };
-        var logo = LoadLogoBitmap(ThemeManager.Current.Id);
-        if (logo is not null)
-        {
-            _headerLogoBitmap = logo;
-            _headerLogo.Source = logo;
-        }
-        brand.Children.Add(_headerLogo);
-
-        var titles = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Spacing = 0 };
-        titles.Children.Add(new TextBlock
-        {
-            Text = T("app.name"),
-            FontSize = S(24),
-            FontWeight = FontWeight.Bold,
-            VerticalAlignment = VerticalAlignment.Center,
-            TextTrimming = TextTrimming.CharacterEllipsis,
-            MaxWidth = 360
-        }.Themed(TextBlock.ForegroundProperty, "FlHeaderTextBrush"));
-        titles.Children.Add(new TextBlock
-        {
-            Text = T("app.subtitle"),
-            FontSize = S(16),
-            FontWeight = FontWeight.Normal,
-            Opacity = 1,
-            VerticalAlignment = VerticalAlignment.Center,
-            TextTrimming = TextTrimming.CharacterEllipsis,
-            MaxWidth = 360
-        }.Themed(TextBlock.ForegroundProperty, "FlHeaderTextBrush"));
-        brand.Children.Add(titles);
-        Grid.SetColumn(brand, 0);
-        grid.Children.Add(brand);
-
-        // Языки и темы — в центре шапки.
-        var center = new StackPanel
-        {
-            Orientation = Orientation.Horizontal,
-            Spacing = 6,
-            VerticalAlignment = VerticalAlignment.Center,
-            HorizontalAlignment = HorizontalAlignment.Center
-        };
-
-        var langGroup = new Border { Padding = new Thickness(4, 2) };
-        langGroup.Classes.Add("langGroup");
-        langGroup.Themed(Border.BackgroundProperty, "FlPanelAltBrush");
-        langGroup.Themed(Border.BorderBrushProperty, "FlLineBrush");
-        langGroup.BorderThickness = new Thickness(1);
-        langGroup.Themed(Border.CornerRadiusProperty, "FlButtonRadius");
-        var langRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 2 };
-        foreach (var (code, label, tip) in new[]
-                 {
-                     ("ru", "RU", "lang.ru_tip"),
-                     ("en", "EN", "lang.en_tip"),
-                     ("zh", "ZH", "lang.zh_tip")
-                 })
-        {
-            var lang = new Button { Content = label, Tag = code, FontSize = S(16) };
-            lang.Classes.Add("langBtn");
-            lang.Classes.Set("active", Localizer.Instance.Language == code);
-            ToolTip.SetTip(lang, T(tip));
-            lang.Click += (_, _) => Localizer.Instance.SetLanguage(code, persist: true);
-            langRow.Children.Add(lang);
-            LangButtons[code] = lang;
-        }
-        langGroup.Child = langRow;
-        center.Children.Add(langGroup);
-
-        var divider = new Border { Width = 1, Height = 24, Margin = new Thickness(4, 0) };
-        divider.Themed(Border.BackgroundProperty, "FlLineBrush");
-        center.Children.Add(divider);
-
-        foreach (var (id, tip) in new[]
-                 {
-                     ("luma-1", "theme.luma_tip"),
-                     ("vectra-9", "theme.vectra_tip"),
-                     ("kiber-7", "theme.kiber_tip"),
-                     ("qubit-11", "theme.qubit_tip")
-                 })
-        {
-            var spec = ThemeManager.Find(id);
-            if (spec is null) continue;
-            var theme = new Button { Content = spec.DisplayName, Tag = id, FontSize = S(16) };
-            theme.Classes.Add("themeBtn");
-            theme.Classes.Set("active", string.Equals(ThemeManager.Current.Id, id, StringComparison.OrdinalIgnoreCase));
-            ToolTip.SetTip(theme, T(tip));
-            theme.Click += (_, _) => ThemeManager.Apply(id, persist: true);
-            center.Children.Add(theme);
-            ThemeButtons[id] = theme;
-        }
-        Grid.SetColumn(center, 1);
-        grid.Children.Add(center);
-
-        // Справа: обновление SiaUpdater, шестерёнка настроек и системные кнопки.
-        // Кнопки выхода из программы в шапке НЕТ — выход только в меню трея.
-        var right = new StackPanel
-        {
-            Orientation = Orientation.Horizontal,
-            Spacing = 0,
-            Margin = new Thickness(0, 0, 8, 0),
-            HorizontalAlignment = HorizontalAlignment.Right,
-            VerticalAlignment = VerticalAlignment.Center
-        };
-
-        // SiaUpdater — слева от шестерёнки, как в остальных программах стандарта.
-        var updaterPath = IconView(IconData.Update, out var updaterRef, 22, 1.75, "FlHeaderTextBrush");
-        var updater = new Button
-        {
-            Content = updaterPath,
-            VerticalAlignment = VerticalAlignment.Center,
-            Margin = new Thickness(0, 0, 2, 0)
-        };
-        updater.Classes.Add("headerIcon");
-        ToolTip.SetTip(updater, T("header.updater_tip"));
-        updater.Click += OnUpdaterClick;
-        right.Children.Add(updater);
-
-        var gearPath = IconView(IconData.Gear, out var gearRef, 22, 1.75, "FlHeaderTextBrush");
-        var settings = new Button
-        {
-            Content = gearPath,
-            VerticalAlignment = VerticalAlignment.Center,
-            Margin = new Thickness(0, 0, 8, 0)
-        };
-        settings.Classes.Add("headerIcon");
-        ToolTip.SetTip(settings, T("header.settings_tip"));
-        settings.Click += (_, _) => ApplicationSettingsWindow.ShowSingleton(this);
-        right.Children.Add(settings);
-
-        var minimize = new Button { Content = IconView(IconData.Minimize, out _, 17, 1.75, "FlHeaderTextBrush") };
-        minimize.Classes.Add("sysBtn");
-        ToolTip.SetTip(minimize, T("window.minimize"));
-        minimize.Click += (_, _) => WindowState = WindowState.Minimized;
-        right.Children.Add(minimize);
-
-        _maxButton = new Button { Content = IconView(IconData.Maximize, out var maxPath, 17, 1.75, "FlHeaderTextBrush") };
-        _maxButton.Classes.Add("sysBtn");
-        _maxIcon = maxPath;
-        ToolTip.SetTip(_maxButton, T("window.maximize"));
-        _maxButton.Click += (_, _) => WindowChrome.ToggleMaximize(this);
-        right.Children.Add(_maxButton);
-
-        var close = new Button { Content = IconView(IconData.Close, out _, 18, 1.75, "FlHeaderTextBrush") };
-        close.Classes.Add("sysBtn");
-        close.Classes.Add("close");
-        ToolTip.SetTip(close, T("window.close"));
-        close.Click += (_, _) => Close();
-        right.Children.Add(close);
-
-        Grid.SetColumn(right, 2);
-        grid.Children.Add(right);
-
-        header.Child = grid;
-        UpdateMaximizeIcon();
-        WindowChrome.AttachDrag(this, header);
-        return header;
-    }
-
-    private Control BuildFooter()
-    {
-        var border = new Border { MinHeight = 38, Padding = new Thickness(16, 6) };
-        border.Themed(Border.BackgroundProperty, "FlHeaderBrush");
-        border.Themed(Border.BorderBrushProperty, "FlLineBrush");
-        border.BorderThickness = new Thickness(0, 1, 0, 0);
-
-        // Канон SiaBlank: авторская строка строго по центру, справа только полужирная версия.
-        // IPC-статус живёт в настройках, в карточке «О программе и разработчик».
-        var grid = new Grid
-        {
-            ColumnDefinitions = new ColumnDefinitions("*,Auto,*"),
-            VerticalAlignment = VerticalAlignment.Center
-        };
-        var authors = new StackPanel
-        {
-            Orientation = Orientation.Horizontal,
-            Spacing = 12,
-            HorizontalAlignment = HorizontalAlignment.Center,
-            VerticalAlignment = VerticalAlignment.Center
-        };
-
-        TextBlock FooterText(string text, bool bold = false) => new TextBlock
-        {
-            Text = text,
-            FontSize = S(16),
-            FontWeight = bold ? FontWeight.Bold : FontWeight.Normal,
-            FontFamily = new FontFamily("Segoe UI"),
-            TextAlignment = TextAlignment.Center,
-            VerticalAlignment = VerticalAlignment.Center,
-            Margin = new Thickness(0)
-        }.Themed(TextBlock.ForegroundProperty, "FlHeaderTextBrush");
-
-        Button FooterLink(string label, string url)
-        {
-            var link = new Button
-            {
-                Content = label, FontSize = S(16), FontWeight = FontWeight.SemiBold,
-                FontFamily = new FontFamily("Segoe UI"),
-                HorizontalContentAlignment = HorizontalAlignment.Center,
-                VerticalAlignment = VerticalAlignment.Center, Padding = new Thickness(0), MinHeight = 0
-            };
-            link.Classes.Add("link");
-            link.Click += (_, _) =>
-            {
-                try { Process.Start(new ProcessStartInfo(url) { UseShellExecute = true }); }
-                catch (Exception ex) { Program.Log("ссылка: " + ex.Message); }
-            };
-            return link;
-        }
-
-        authors.Children.Add(FooterText(T("footer.brand"), bold: true));
-        authors.Children.Add(FooterText("·"));
-        authors.Children.Add(FooterLink(T("footer.website"), "https://siaplc.ru"));
-        authors.Children.Add(FooterText("·"));
-        authors.Children.Add(FooterText(T("footer.developer")));
-        authors.Children.Add(FooterText("·"));
-        authors.Children.Add(FooterLink("https://vk.ru", "https://vk.ru"));
-        authors.Children.Add(FooterText("·"));
-        authors.Children.Add(FooterText(T("footer.license")));
-        Grid.SetColumn(authors, 1);
-        grid.Children.Add(authors);
-
-        var version = new TextBlock
-        {
-            Text = "v" + AppInfo.Version + " · " + AppInfo.Build,
-            FontSize = S(16),
-            FontWeight = FontWeight.Bold,
-            FontFamily = new FontFamily("Segoe UI"),
-            TextAlignment = TextAlignment.Center,
-            HorizontalAlignment = HorizontalAlignment.Right,
-            VerticalAlignment = VerticalAlignment.Center
-        }.Themed(TextBlock.ForegroundProperty, "FlHeaderTextBrush");
-        Grid.SetColumn(version, 2);
-        grid.Children.Add(version);
-
-        border.Child = grid;
-        return border;
-    }
-
     private Control BuildBodyLayout()
     {
         var body = new Grid
@@ -565,8 +216,8 @@ public sealed partial class MainWindow : Window
             Background = Brushes.Transparent
         };
 
-        // Левая панель разделов — карточка SiaBlank (ThemeCard.card).
-        var sidebar = new ThemeCard
+        // Левая панель разделов — карточка SiaGlobe.UI.Kit (SiaThemeCard.card).
+        var sidebar = new SiaThemeCard
         {
             Padding = new Thickness(12, 14),
             Margin = new Thickness(16, 16, 8, 16),
@@ -589,7 +240,7 @@ public sealed partial class MainWindow : Window
         stack.Children.Add(MenuItem("network", IconData.Network, T("server.nav.network")));
         stack.Children.Add(MenuItem("status", IconData.Monitor, T("server.nav.status")));
         stack.Children.Add(MenuItem("demo", IconData.Camera, T("server.nav.demo")));
-        stack.Children.Add(MenuItem("settings", IconData.Gear, T("server.nav.settings")));
+        stack.Children.Add(MenuItem("settings", IconData.Sliders, T("server.nav.settings")));
         stack.Children.Add(MenuItem("clip", IconData.Clipboard, T("server.nav.clip")));
         stack.Children.Add(MenuItem("log", IconData.Document, T("server.nav.log")));
         Grid.SetRow(stack, 1);
@@ -709,29 +360,6 @@ public sealed partial class MainWindow : Window
         }
     }
 
-    private static void UpdateHeaderButtons()
-    {
-        foreach (var pair in LangButtons)
-            pair.Value.Classes.Set("active", string.Equals(Localizer.Instance.Language, pair.Key, StringComparison.OrdinalIgnoreCase));
-        foreach (var pair in ThemeButtons)
-            pair.Value.Classes.Set("active", string.Equals(ThemeManager.Current.Id, pair.Key, StringComparison.OrdinalIgnoreCase));
-    }
-
-    /// <summary>Запуск SiaUpdater из шапки: обновление самого SiaDeskServer, решение — за человеком.</summary>
-    private async void OnUpdaterClick(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
-    {
-        var error = SelfUpdater.Launch();
-        if (error is not null)
-        {
-            Program.Log("шапка: обновление SiaDeskServer — " + error);
-            await Message(T("header.update_title"), error, error: true);
-            return;
-        }
-
-        Program.Log("шапка: открыли SiaUpdater для SiaDeskServer — обновление запустит человек");
-        await Message(T("header.update_title"), T("header.update_opened"));
-    }
-
     /// <summary>Показать раздел по имени (использует и API программы).</summary>
     public static bool ShowSection(string name)
     {
@@ -771,21 +399,6 @@ public sealed partial class MainWindow : Window
         // Из трея окно всегда разворачивается на весь экран.
         WindowState = WindowState.Maximized;
         Activate();
-    }
-
-    private static void UpdateMaximizeIcon()
-    {
-        if (_self is null || _maxIcon is null) return;
-        var maximized = _self.WindowState == WindowState.Maximized;
-        _maxIcon.Data = StreamGeometry.Parse(maximized ? IconData.Restore : IconData.Maximize);
-        if (_maxButton is not null)
-            ToolTip.SetTip(_maxButton, T(maximized ? "server.window.restore" : "window.maximize"));
-    }
-
-    protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
-    {
-        base.OnPropertyChanged(change);
-        if (change.Property == WindowStateProperty) UpdateMaximizeIcon();
     }
 
     private static Control IconView(string data, out Path path, double size, double thickness, string strokeKey)
@@ -828,27 +441,6 @@ public sealed partial class MainWindow : Window
         }
     }
 
-    private static Bitmap? LoadLogoBitmap(string themeId)
-    {
-        try
-        {
-            var id = NormalizeTheme(themeId);
-            var path = System.IO.Path.Combine(AppContext.BaseDirectory, "Assets", "tray-ss-" + id + ".png");
-            if (System.IO.File.Exists(path)) return new Bitmap(path);
-
-            var fallback = System.IO.Path.Combine(AppContext.BaseDirectory, "Assets", "tray-ss-luma-1.png");
-            if (System.IO.File.Exists(fallback)) return new Bitmap(fallback);
-
-            using var stream = AssetLoader.Open(new Uri("avares://SiaDeskServer/Assets/icon.ico"));
-            return new Bitmap(stream);
-        }
-        catch (Exception ex)
-        {
-            Program.Log("знак Ss: " + ex.Message);
-            return null;
-        }
-    }
-
     private static string NormalizeTheme(string? id) =>
         id is "vectra-9" or "kiber-7" or "luma-1" ? id : "luma-1";
 
@@ -867,20 +459,7 @@ public sealed partial class MainWindow : Window
     private static void UpdateThemeIcons()
     {
         if (_self is null) return;
-        var id = ThemeManager.Current.Id;
-
-        // Знак Ss в шапке.
-        if (_headerLogo is not null)
-        {
-            var next = LoadLogoBitmap(id);
-            if (next is not null)
-            {
-                var old = _headerLogoBitmap;
-                _headerLogoBitmap = next;
-                _headerLogo.Source = next;
-                old?.Dispose();
-            }
-        }
+        var id = _self.Runtime.State.ThemeId;
 
         // Icon окна и TrayIcon.Icon — немедленно, вместе с темой.
         var icon = LoadWindowIcon(id);
@@ -888,35 +467,43 @@ public sealed partial class MainWindow : Window
         if (_tray is not null && icon is not null) _tray.Icon = icon;
     }
 
-    private void OnThemeChanged()
+    private static void RememberRuntimeState()
+    {
+        var state = SiaUiBootstrap.Current?.State;
+        if (state is null) return;
+        _appliedFontSize = state.FontSize;
+        _appliedZoom = state.Zoom;
+        _appliedLanguage = state.Language;
+        _appliedTheme = state.ThemeId;
+    }
+
+    protected override void OnRuntimeChanged()
     {
         if (!Dispatcher.UIThread.CheckAccess())
         {
-            Dispatcher.UIThread.Post(OnThemeChanged);
+            Dispatcher.UIThread.Post(OnRuntimeChanged);
             return;
         }
+
+        base.OnRuntimeChanged();
+        var state = Runtime.State;
+        bool themeChanged = !string.Equals(state.ThemeId, _appliedTheme, StringComparison.OrdinalIgnoreCase);
+        bool rebuild = Math.Abs(state.FontSize - _appliedFontSize) >= 0.01
+                       || Math.Abs(state.Zoom - _appliedZoom) >= 0.001
+                       || !string.Equals(state.Language, _appliedLanguage, StringComparison.OrdinalIgnoreCase)
+                       || themeChanged;
+        _appliedFontSize = state.FontSize;
+        _appliedZoom = state.Zoom;
+        _appliedLanguage = state.Language;
+        _appliedTheme = state.ThemeId;
+
         try
         {
-            UpdateThemeIcons();
-            UpdateHeaderButtons();
+            if (themeChanged) UpdateThemeIcons();
             PaintMenu();
-            _ = RefreshAsync(silent: true);
+            if (rebuild) ScheduleRebuild();
         }
-        catch (Exception ex) { Program.Log("тема: " + ex.Message); }
-    }
-
-    private void OnLocalizerChanged(object? sender, PropertyChangedEventArgs e)
-    {
-        if (e.PropertyName != "Language") return;
-        ScheduleRebuild();
-    }
-
-    private void OnSettingsChanged(UiSettings ui)
-    {
-        if (Math.Abs(ui.FontSize - _appliedFontSize) < 0.01 && Math.Abs(ui.Zoom - _appliedZoom) < 0.001) return;
-        _appliedFontSize = ui.FontSize;
-        _appliedZoom = ui.Zoom;
-        ScheduleRebuild();
+        catch (Exception ex) { Program.Log("тема/язык: " + ex.Message); }
     }
 
     private static void ScheduleRebuild()
@@ -941,12 +528,15 @@ public sealed partial class MainWindow : Window
         });
     }
 
+    private static void OnShellStatusChanged(string text)
+    {
+        if (string.IsNullOrWhiteSpace(text)) return;
+        if (Dispatcher.UIThread.CheckAccess()) Notify("", text);
+        else Dispatcher.UIThread.Post(() => Notify("", text));
+    }
+
     private void OnClosed()
     {
-        Localizer.Instance.PropertyChanged -= OnLocalizerChanged;
-        ThemeManager.Changed -= OnThemeChanged;
-        SettingsKit.Changed -= OnSettingsChanged;
-
         _refreshTimer?.Stop();
         _refreshTimer = null;
         _clipTimer?.Stop();
@@ -956,10 +546,6 @@ public sealed partial class MainWindow : Window
         StopDemoPreview();
         _noticeTimer?.Stop();
         _noticeTimer = null;
-
-        _headerLogo = null;
-        _headerLogoBitmap?.Dispose();
-        _headerLogoBitmap = null;
 
         _tray?.Dispose();
         _tray = null;
@@ -977,7 +563,7 @@ public sealed partial class MainWindow : Window
 
         try
         {
-            var icon = LoadWindowIcon(ThemeManager.Current.Id);
+            var icon = LoadWindowIcon(Runtime.State.ThemeId);
             _tray = new TrayIcon
             {
                 Icon = icon,
@@ -1027,7 +613,7 @@ public sealed partial class MainWindow : Window
         Margin = new Thickness(0, 0, 0, 0)
     }.Accent();
 
-    private static ThemeCard Card(string title)
+    private static SiaThemeCard Card(string title)
     {
         var content = new StackPanel { Spacing = 10 };
 
@@ -1041,7 +627,7 @@ public sealed partial class MainWindow : Window
             }.Body());
         }
 
-        var card = new ThemeCard
+        var card = new SiaThemeCard
         {
             Child = content,
             Padding = new Thickness(18, 16),

@@ -8,6 +8,7 @@ using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Layout;
 using Avalonia.Media;
+using SiaGlobe.UI.Kit.Theming;
 using SiaDeskServer.Ui;
 
 namespace SiaDeskServer;
@@ -352,7 +353,7 @@ public sealed partial class MainWindow
             var border = new Border { Padding = new Thickness(12, 10), Child = row };
             border.Themed(Border.BackgroundProperty, "FlPanelAltBrush");
             border.Themed(Border.BorderBrushProperty, "FlLineBrush");
-            border.Themed(Border.BorderThicknessProperty, "FlCardThickness");
+            border.BorderThickness = new Thickness(SiaThemeRuntime.Current.CardBorderThickness);
             border.Themed(Border.CornerRadiusProperty, "FlButtonRadius");
             _devicesList.Children.Add(border);
         }

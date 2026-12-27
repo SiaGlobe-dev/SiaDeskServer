@@ -50,10 +50,6 @@ internal static class Program
         try { AppInfo.EnsureBookNumber(); }
         catch (Exception ex) { Log("номер сервера: " + ex.Message); }
 
-        // Настройки экосистемы читаем ДО окна: панель и форма стартуют с ними.
-        try { SiaSettingsKit.SettingsKit.Load(AppContext.BaseDirectory); }
-        catch (Exception ex) { Log("настройки: " + ex.Message); }
-
         try
         {
             BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);

@@ -37,16 +37,6 @@ public static class UiStyle
         return text.Themed(TextBlock.ForegroundProperty, "FlAccentBrush");
     }
 
-    public static Border Card(this Border border)
-    {
-        border.Themed(Border.BackgroundProperty, "FlPanelBrush");
-        border.Themed(Border.BorderBrushProperty, "FlLineBrush");
-        border.Themed(Border.BorderThicknessProperty, "FlCardThickness");
-        border.Themed(Border.CornerRadiusProperty, "FlCardRadius");
-        border.Padding = new Thickness(14, 12);
-        return border;
-    }
-
     public static Button Primary(this Button button)
     {
         if (!button.Classes.Contains("primary")) button.Classes.Add("primary");

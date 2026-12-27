@@ -1,5 +1,6 @@
 /* MIT License · Copyright (c) 2026 Elena Me, SiaGlobe, SiaPLC. Source: http://siaplc.ru · Part of SIA GLOBE Ecosystem. · MANIFEST-CODE-MIT */
 using System;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Net;
@@ -11,6 +12,7 @@ using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Media.Imaging;
 using Avalonia.Threading;
 using SiaDeskServer.Ui;
+using SiaGlobe.UI.Kit;
 
 namespace SiaDeskServer;
 
@@ -175,7 +177,7 @@ public static class ApiServer
                         break;
 
                     case "/api/app-settings":
-                        Dispatcher.UIThread.Post(() => ApplicationSettingsWindow.ShowSingleton(window));
+                        Dispatcher.UIThread.Post(() => (window as MainWindow)?.OpenSettings());
                         body = "{\"ok\":true}";
                         break;
 
@@ -206,16 +208,96 @@ public static class ApiServer
                     case "/api/theme":
                     {
                         var requested = ctx.Request.QueryString["id"] ?? "luma-1";
-                        Dispatcher.UIThread.Invoke(() => ThemeManager.Apply(requested, persist: true));
-                        body = "{\"ok\":true,\"theme\":\"" + ThemeManager.Current.Id + "\"}";
+                        var ui = SiaUiBootstrap.Current;
+                        if (ui is null)
+                        {
+                            body = "{\"ok\":false,\"error\":\"ui runtime not ready\"}";
+                            break;
+                        }
+                        Dispatcher.UIThread.Invoke(() => ui.SetTheme(requested));
+                        body = "{\"ok\":true,\"theme\":\"" + ui.State.ThemeId + "\"}";
                         break;
                     }
 
                     case "/api/language":
                     {
                         var requested = ctx.Request.QueryString["code"] ?? "ru";
-                        Dispatcher.UIThread.Invoke(() => Localizer.Instance.SetLanguage(requested, persist: true));
-                        body = "{\"ok\":true,\"language\":\"" + Localizer.Instance.Language + "\"}";
+                        var ui = SiaUiBootstrap.Current;
+                        if (ui is null)
+                        {
+                            body = "{\"ok\":false,\"error\":\"ui runtime not ready\"}";
+                            break;
+                        }
+                        Dispatcher.UIThread.Invoke(() => ui.SetLanguage(requested));
+                        body = "{\"ok\":true,\"language\":\"" + ui.State.Language + "\"}";
+                        break;
+                    }
+
+                    // Локальная диагностика тех же регуляторов, что в ядровом окне настроек:
+                    // размер шрифта (BaseFontSize 14–32) и Zoom (0.8–1.4), изменения сохраняются.
+                    case "/api/font":
+                    {
+                        var ui = SiaUiBootstrap.Current;
+                        if (ui is null || !double.TryParse(ctx.Request.QueryString["size"], NumberStyles.Float, CultureInfo.InvariantCulture, out var size))
+                        {
+                            body = "{\"ok\":false,\"error\":\"size required\"}";
+                            break;
+                        }
+                        Dispatcher.UIThread.Invoke(() => ui.SetBaseFontSize(size));
+                        body = "{\"ok\":true,\"font_size\":" + ui.State.FontSize.ToString(CultureInfo.InvariantCulture) + "}";
+                        break;
+                    }
+
+                    case "/api/zoom":
+                    {
+                        var ui = SiaUiBootstrap.Current;
+                        if (ui is null || !double.TryParse(ctx.Request.QueryString["value"], NumberStyles.Float, CultureInfo.InvariantCulture, out var zoom))
+                        {
+                            body = "{\"ok\":false,\"error\":\"value required\"}";
+                            break;
+                        }
+                        Dispatcher.UIThread.Invoke(() => ui.SetZoom(zoom));
+                        body = "{\"ok\":true,\"zoom\":" + ui.State.Zoom.ToString(CultureInfo.InvariantCulture) + "}";
+                        break;
+                    }
+
+                    // Диагностика прокрутки реального корня shell и внутреннего ScrollViewer
+                    // ядровых настроек: чтение Offset/Extent/Viewport и установка смещения.
+                    case "/api/ui-scroll":
+                    {
+                        var mw = window as MainWindow;
+                        string target = ctx.Request.QueryString["target"] ?? "root";
+                        bool hasX = double.TryParse(ctx.Request.QueryString["x"], NumberStyles.Float, CultureInfo.InvariantCulture, out double wantX);
+                        bool hasY = double.TryParse(ctx.Request.QueryString["y"], NumberStyles.Float, CultureInfo.InvariantCulture, out double wantY);
+                        body = Dispatcher.UIThread.Invoke(() =>
+                        {
+                            ScrollViewer? sv = target == "settings"
+                                ? mw?.CurrentSettingsWindow?.SettingsScrollViewer
+                                : mw?.RootScrollViewer;
+                            if (sv is null) return "{\"ok\":false,\"error\":\"scroll target unavailable\"}";
+                            double maxX = Math.Max(0, sv.Extent.Width - sv.Viewport.Width);
+                            double maxY = Math.Max(0, sv.Extent.Height - sv.Viewport.Height);
+                            if (hasX || hasY)
+                            {
+                                double ox = hasX ? Math.Clamp(wantX, 0, maxX) : Math.Clamp(sv.Offset.X, 0, maxX);
+                                double oy = hasY ? Math.Clamp(wantY, 0, maxY) : Math.Clamp(sv.Offset.Y, 0, maxY);
+                                sv.Offset = new Vector(ox, oy);
+                            }
+                            string F(double v) => v.ToString("0.##", CultureInfo.InvariantCulture);
+                            return "{\"ok\":true,\"target\":\"" + target + "\",\"offset_x\":" + F(sv.Offset.X) + ",\"offset_y\":" + F(sv.Offset.Y) +
+                                   ",\"extent_width\":" + F(sv.Extent.Width) + ",\"extent_height\":" + F(sv.Extent.Height) +
+                                   ",\"viewport_width\":" + F(sv.Viewport.Width) + ",\"viewport_height\":" + F(sv.Viewport.Height) +
+                                   ",\"max_x\":" + F(maxX) + ",\"max_y\":" + F(maxY) + "}";
+                        });
+                        break;
+                    }
+
+                    // Тот же путь, что у иконки обновления ICON-001 в шапке: команда манифеста
+                    // updates.check → SiaShellWindow.InvokeCommand → DeskProgramHost → SelfUpdater.
+                    case "/api/update-check":
+                    {
+                        Dispatcher.UIThread.Invoke(() => (window as MainWindow)?.InvokeCommand("updates.check"));
+                        body = "{\"ok\":true}";
                         break;
                     }
 

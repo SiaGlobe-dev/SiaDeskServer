@@ -6,6 +6,7 @@ using Avalonia.Controls.Shapes;
 using Avalonia.Input.Platform;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Avalonia.Threading;
 using SiaButtonKit;
 
 namespace SiaDeskServer.Ui;
@@ -35,6 +36,7 @@ public sealed class InstanceInfoBar : Border
         _copyProvider = copyProvider;
         _text.FontSize = UiTypography.Px(16);
         Height = UiTypography.Px(28);
+        SiaSettingsKit.SettingsKit.Changed += OnTypographyChanged;
         Padding = new Thickness(14, 0, 12, 0);
         BorderThickness = new Thickness(0, 0, 0, 1);
         this.Themed(Border.BackgroundProperty, "FlPanelBrush");
@@ -85,8 +87,19 @@ public sealed class InstanceInfoBar : Border
         Child = grid;
         // Как в SiaDeskClient: переключатель из общих настроек действует сразу во всех окнах.
         UiPreferences.ShowInstanceIdChanged += Refresh;
-        _owner.Closed += (_, _) => UiPreferences.ShowInstanceIdChanged -= Refresh;
+        _owner.Closed += (_, _) =>
+        {
+            UiPreferences.ShowInstanceIdChanged -= Refresh;
+            SiaSettingsKit.SettingsKit.Changed -= OnTypographyChanged;
+        };
         Refresh();
+    }
+
+    private void OnTypographyChanged(SiaSettingsKit.UiSettings ui)
+    {
+        if (!Dispatcher.UIThread.CheckAccess()) { Dispatcher.UIThread.Post(() => OnTypographyChanged(ui)); return; }
+        _text.FontSize = UiTypography.Px(16);
+        Height = UiTypography.Px(28);
     }
 
     public void Refresh()

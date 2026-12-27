@@ -1,5 +1,6 @@
 /* MIT License · Copyright (c) 2026 Elena Me · SiaPLC-AiStudio (SiaGlobe, SiaPLC) · Source: https://siaplc.ru · MANIFEST-CODE-MIT */
 using System;
+using System.Collections.Generic;
 using System.ComponentModel;
 using System.Globalization;
 using Avalonia;
@@ -14,7 +15,8 @@ namespace SiaDeskServer;
 
 /// <summary>
 /// Настройки SiaDeskServer в одном формате SiaBlank: немодальная обычная широкая форма,
-/// темы LUMA-1 / VECTRA-9 / KIBER-7, три языка, отображение, трей и паспорт сборки.
+/// язык и тема выбираются только в шапке главного окна; здесь — отображение, трей и паспорт.
+/// Все видимые тексты привязаны к BaseFontSize через UiTypography.Px и обновляются живьём.
 /// </summary>
 public sealed class ApplicationSettingsWindow : StandardWindow
 {
@@ -22,6 +24,7 @@ public sealed class ApplicationSettingsWindow : StandardWindow
     private bool _building;
     private CheckBox? _showInstanceIdBox;
     private TextBlock? _ipcStatus;
+    private readonly List<Action> _fontUpdates = new();
     private readonly DispatcherTimer _ipcTimer = new() { Interval = TimeSpan.FromMilliseconds(500) };
     private static string IpcPipeName => "sia.deskserver";
 
@@ -45,6 +48,7 @@ public sealed class ApplicationSettingsWindow : StandardWindow
         ConfigureHeader("settings.title", "settings.subtitle");
         Localizer.Instance.PropertyChanged += OnLocalizationChanged;
         ThemeManager.Changed += Rebuild;
+        SiaSettingsKit.SettingsKit.Changed += OnTypographyChanged;
         UiPreferences.ShowInstanceIdChanged += SyncShowInstanceIdBox;
         _ipcTimer.Tick += (_, _) => RefreshIpcStatus();
         Opened += (_, _) => { WindowChrome.FitProportionalToOwner(this); RefreshIpcStatus(); _ipcTimer.Start(); };
@@ -52,10 +56,12 @@ public sealed class ApplicationSettingsWindow : StandardWindow
         {
             Localizer.Instance.PropertyChanged -= OnLocalizationChanged;
             ThemeManager.Changed -= Rebuild;
+            SiaSettingsKit.SettingsKit.Changed -= OnTypographyChanged;
             UiPreferences.ShowInstanceIdChanged -= SyncShowInstanceIdBox;
             _ipcTimer.Stop();
             _showInstanceIdBox = null;
             _ipcStatus = null;
+            _fontUpdates.Clear();
             if (ReferenceEquals(_open, this)) _open = null;
         };
         BuildBody();
@@ -66,6 +72,38 @@ public sealed class ApplicationSettingsWindow : StandardWindow
     private void OnLocalizationChanged(object? sender, PropertyChangedEventArgs e) => Dispatcher.UIThread.Post(BuildBody);
 
     private void Rebuild() => Dispatcher.UIThread.Post(BuildBody);
+
+    /// <summary>Каждый текстовый узел настроек получает роль от BaseFontSize и живьём следует за ползунком.</summary>
+    private TextBlock Typo(TextBlock block, double designPx)
+    {
+        block.FontSize = UiTypography.Px(designPx);
+        _fontUpdates.Add(() => block.FontSize = UiTypography.Px(designPx));
+        return block;
+    }
+
+    private T Typo<T>(T control, double designPx) where T : TemplatedControl
+    {
+        control.FontSize = UiTypography.Px(designPx);
+        _fontUpdates.Add(() => control.FontSize = UiTypography.Px(designPx));
+        return control;
+    }
+
+    private void OnTypographyChanged(SiaSettingsKit.UiSettings ui) => Dispatcher.UIThread.Post(ApplyTypography);
+
+    /// <summary>Шапка StandardWindow и всё тело настроек: main title ×1.30, card title ×1.15,
+    /// основной текст ×1.00, пояснения ×0.85. Живьём, без пересоздания формы и скачка окна.</summary>
+    private void ApplyTypography()
+    {
+        FontSize = UiTypography.Px(18);
+        if (this.FindControl<TextBlock>("TitleText") is { } title) title.FontSize = UiTypography.Px(24);
+        if (this.FindControl<TextBlock>("SubtitleText") is { } subtitle)
+        {
+            subtitle.FontSize = UiTypography.Px(16);
+            subtitle.FontWeight = FontWeight.Normal;
+            subtitle.Opacity = 1;
+        }
+        foreach (var apply in _fontUpdates) apply();
+    }
 
     /// <summary>Значение могли переключить из кода или другого окна — галочка следует за фактическим состоянием.</summary>
     private void SyncShowInstanceIdBox()
@@ -79,15 +117,15 @@ public sealed class ApplicationSettingsWindow : StandardWindow
             _showInstanceIdBox.IsChecked = UiPreferences.ShowInstanceId;
     }
 
-    private TextBlock Heading(string key) => new TextBlock
+    private TextBlock Heading(string key) => Typo(new TextBlock
     {
-        Text = T(key), FontSize = UiTypography.Px(22), FontWeight = FontWeight.Bold, Margin = new Thickness(0, 0, 0, 4)
-    }.Accent();
+        Text = T(key), FontWeight = FontWeight.Bold, Margin = new Thickness(0, 0, 0, 4)
+    }, 22).Accent();
 
-    private TextBlock Note(string key) => new TextBlock
+    private TextBlock Note(string key) => Typo(new TextBlock
     {
-        Text = T(key), FontSize = UiTypography.Px(16), Margin = new Thickness(0, 0, 0, 10)
-    }.Muted();
+        Text = T(key), Margin = new Thickness(0, 0, 0, 10)
+    }, 16).Muted();
 
     private Border Card(Control content) => new Border { Child = content, Margin = new Thickness(0, 0, 0, 14) }.Card();
 
@@ -95,56 +133,25 @@ public sealed class ApplicationSettingsWindow : StandardWindow
     {
         if (_building) return;
         _building = true;
+        _fontUpdates.Clear();
         try
         {
             var ui = SiaSettingsKit.SettingsKit.Current;
             var panel = new StackPanel { Margin = new Thickness(24, 20, 24, 24), Spacing = 0 };
 
-            panel.Children.Add(new TextBlock
+            panel.Children.Add(Typo(new TextBlock
             {
-                Text = T("settings.heading"), FontSize = UiTypography.Px(24), FontWeight = FontWeight.Bold,
+                Text = T("settings.heading"), FontWeight = FontWeight.Bold,
                 Margin = new Thickness(0, 0, 0, 4)
-            }.Accent());
+            }, 24).Accent());
             panel.Children.Add(Note("settings.lead"));
 
-            // Язык интерфейса: RU / EN / ZH, сразу во всех окнах.
-            var langRow = new WrapPanel { Orientation = Orientation.Horizontal };
-            foreach (var item in new[] { ("ru", "RU", "lang.ru_tip"), ("en", "EN", "lang.en_tip"), ("zh", "ZH", "lang.zh_tip") })
-            {
-                var button = new Button
-                {
-                    Content = item.Item2, Tag = item.Item1, Margin = new Thickness(0, 0, 8, 0),
-                    MinWidth = 64, HorizontalContentAlignment = HorizontalAlignment.Center
-                };
-                if (Localizer.Instance.Language == item.Item1) button.Primary(); else button.Ghost();
-                button.FontWeight = FontWeight.Normal;
-                ToolTip.SetTip(button, T(item.Item3));
-                button.Click += (_, _) => Localizer.Instance.SetLanguage(item.Item1, persist: true);
-                langRow.Children.Add(button);
-            }
-            panel.Children.Add(Card(new StackPanel { Children = { Heading("settings.language"), Note("settings.language_hint"), langRow } }));
-
-            // Три обязательные темы. Активная выделена, переключение мгновенное.
-            var themeRow = new WrapPanel { Orientation = Orientation.Horizontal };
-            foreach (var item in new[] { ("luma-1", "LUMA-1", "theme.luma_tip"), ("vectra-9", "VECTRA-9", "theme.vectra_tip"), ("kiber-7", "KIBER-7", "theme.kiber_tip") })
-            {
-                var button = new Button
-                {
-                    Content = item.Item2, Tag = item.Item1, Margin = new Thickness(0, 0, 8, 0), MinWidth = 96,
-                    HorizontalContentAlignment = HorizontalAlignment.Center
-                };
-                if (ThemeManager.Current.Id == item.Item1) button.Primary(); else button.Ghost();
-                button.FontWeight = FontWeight.Normal;
-                ToolTip.SetTip(button, T(item.Item3));
-                button.Click += (_, _) => ThemeManager.Apply(item.Item1, persist: true);
-                themeRow.Children.Add(button);
-            }
-            panel.Children.Add(Card(new StackPanel { Children = { Heading("settings.theme"), Note("settings.theme_hint"), themeRow } }));
+            // Язык и тема уже есть в шапке главного окна — дублирующих карточек здесь нет.
 
             // Отображение: FontSize = BaseFontSize (body ×1.00, secondary ×0.85, card ×1.15, title ×1.30).
-            var fontValue = new TextBlock { Text = ((int)Math.Round(ui.FontSize)).ToString(CultureInfo.InvariantCulture) + " px", Width = 70 }.Accent();
+            var fontValue = Typo(new TextBlock { Text = ((int)Math.Round(ui.FontSize)).ToString(CultureInfo.InvariantCulture) + " px", Width = 70 }, 18).Accent();
             fontValue.FontWeight = FontWeight.Bold;
-            var fontRoles = new TextBlock { Text = FontRolesText(), FontSize = UiTypography.Px(16), Margin = new Thickness(0, 4, 0, 0) }.Muted();
+            var fontRoles = Typo(new TextBlock { Text = FontRolesText(), Margin = new Thickness(0, 4, 0, 0) }, 16).Muted();
             var fontSlider = new Slider
             {
                 Minimum = 14, Maximum = 32, TickFrequency = 1, IsSnapToTickEnabled = true,
@@ -162,12 +169,12 @@ public sealed class ApplicationSettingsWindow : StandardWindow
                 fontRoles.Text = FontRolesText();
             };
             var fontRow = new StackPanel { Orientation = Orientation.Horizontal, Children = { fontSlider, fontValue } };
-            fontRow.Children.Add(new TextBlock
+            fontRow.Children.Add(Typo(new TextBlock
             {
-                Text = T("settings.font_hint"), FontSize = UiTypography.Px(16), VerticalAlignment = VerticalAlignment.Center
-            }.Muted());
+                Text = T("settings.font_hint"), VerticalAlignment = VerticalAlignment.Center
+            }, 16).Muted());
 
-            var zoomValue = new TextBlock { Text = "", MinWidth = 96, TextAlignment = TextAlignment.Center, VerticalAlignment = VerticalAlignment.Center, FontWeight = FontWeight.SemiBold, FontSize = UiTypography.Px(18) }.Body();
+            var zoomValue = Typo(new TextBlock { Text = "", MinWidth = 96, TextAlignment = TextAlignment.Center, VerticalAlignment = VerticalAlignment.Center, FontWeight = FontWeight.SemiBold }, 18).Body();
             var zoomMinus = ZoomStepButton("−");
             var zoomPlus = ZoomStepButton("+");
             void RefreshZoom()
@@ -195,19 +202,19 @@ public sealed class ApplicationSettingsWindow : StandardWindow
             var display = new StackPanel();
             display.Children.Add(Heading("settings.display"));
             display.Children.Add(Note("settings.display_hint"));
-            display.Children.Add(new TextBlock { Text = T("settings.font_size"), FontWeight = FontWeight.Bold, Margin = new Thickness(0, 4, 0, 0) });
+            display.Children.Add(Typo(new TextBlock { Text = T("settings.font_size"), FontWeight = FontWeight.Bold, Margin = new Thickness(0, 4, 0, 0) }, 18));
             display.Children.Add(fontRow);
             display.Children.Add(fontRoles);
-            display.Children.Add(new TextBlock { Text = T("settings.zoom"), FontWeight = FontWeight.Bold, Margin = new Thickness(0, 10, 0, 0) });
+            display.Children.Add(Typo(new TextBlock { Text = T("settings.zoom"), FontWeight = FontWeight.Bold, Margin = new Thickness(0, 10, 0, 0) }, 18));
             display.Children.Add(zoomRow);
             // Как в общих настройках SiaDeskClient: отдельная галочка скрывает тонкую
             // полосу с ID экземпляра под шапкой во всех окнах, не влияя на остальное.
-            var showInstanceId = new CheckBox
+            var showInstanceId = Typo(new CheckBox
             {
                 Content = T("settings.show_instance_id"),
                 IsChecked = UiPreferences.ShowInstanceId,
                 Margin = new Thickness(0, 16, 0, 4)
-            };
+            }, 18);
             _showInstanceIdBox = showInstanceId;
             showInstanceId.IsCheckedChanged += (_, _) =>
             {
@@ -222,14 +229,14 @@ public sealed class ApplicationSettingsWindow : StandardWindow
             panel.Children.Add(Card(display));
 
             // Трей: значения старого ui.json, без изменения формата хранения.
-            var startTray = new CheckBox { Content = T("settings.start_in_tray"), IsChecked = ui.StartInTray, Margin = new Thickness(0, 0, 0, 6) };
+            var startTray = Typo(new CheckBox { Content = T("settings.start_in_tray"), IsChecked = ui.StartInTray, Margin = new Thickness(0, 0, 0, 6) }, 18);
             startTray.IsCheckedChanged += (_, _) =>
             {
                 if (_building) return;
                 ui.StartInTray = startTray.IsChecked == true;
                 SiaSettingsKit.SettingsKit.Save();
             };
-            var openMax = new CheckBox { Content = T("settings.open_maximized"), IsChecked = ui.OpenMaximized };
+            var openMax = Typo(new CheckBox { Content = T("settings.open_maximized"), IsChecked = ui.OpenMaximized }, 18);
             openMax.IsCheckedChanged += (_, _) =>
             {
                 if (_building) return;
@@ -247,7 +254,7 @@ public sealed class ApplicationSettingsWindow : StandardWindow
             about.Children.Add(InfoRow("settings.mode", AppInfo.Build));
             about.Children.Add(InfoRow("settings.build_time", AppInfo.BuildTime));
             about.Children.Add(InfoRow("settings.book_number", MaskBook(AppInfo.BookNumber)));
-            _ipcStatus = new TextBlock { FontSize = UiTypography.Px(16), FontWeight = FontWeight.SemiBold, TextWrapping = TextWrapping.Wrap, HorizontalAlignment = HorizontalAlignment.Center, TextAlignment = TextAlignment.Center }.Body();
+            _ipcStatus = Typo(new TextBlock { FontWeight = FontWeight.SemiBold, TextWrapping = TextWrapping.Wrap, HorizontalAlignment = HorizontalAlignment.Center, TextAlignment = TextAlignment.Center }, 16).Body();
             _ipcStatus.Themed(TextBlock.FontFamilyProperty, "FlMonoFont");
             RefreshIpcStatus();
             about.Children.Add(_ipcStatus);
@@ -261,6 +268,7 @@ public sealed class ApplicationSettingsWindow : StandardWindow
                 HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
                 VerticalScrollBarVisibility = ScrollBarVisibility.Auto
             });
+            ApplyTypography();
         }
         finally
         {
@@ -268,15 +276,17 @@ public sealed class ApplicationSettingsWindow : StandardWindow
         }
     }
 
-    private static Control InfoRow(string key, string value)
+    private Control InfoRow(string key, string value)
     {
         var grid = new Grid
         {
             ColumnDefinitions = new ColumnDefinitions("230,*"),
             Margin = new Thickness(0, 3, 0, 3)
         };
-        var label = new TextBlock { Text = T(key), FontWeight = FontWeight.SemiBold, VerticalAlignment = VerticalAlignment.Center }.Body();
-        var val = new TextBlock { Text = value, VerticalAlignment = VerticalAlignment.Center, TextWrapping = TextWrapping.Wrap }.Body();
+        // Пары «ключ — значение» (Версия, Режим сборки, Сборка, Номер книги) — BaseFontSize ×1.00,
+        // а не системный мелкий шрифт по умолчанию.
+        var label = Typo(new TextBlock { Text = T(key), FontWeight = FontWeight.SemiBold, VerticalAlignment = VerticalAlignment.Center }, 18).Body();
+        var val = Typo(new TextBlock { Text = value, VerticalAlignment = VerticalAlignment.Center, TextWrapping = TextWrapping.Wrap }, 18).Body();
         Grid.SetColumn(label, 0);
         Grid.SetColumn(val, 1);
         grid.Children.Add(label);
@@ -284,14 +294,14 @@ public sealed class ApplicationSettingsWindow : StandardWindow
         return grid;
     }
 
-    private static Button ZoomStepButton(string glyph)
+    private Button ZoomStepButton(string glyph)
     {
-        var button = new Button
+        var button = Typo(new Button
         {
-            Content = glyph, FontSize = UiTypography.Px(18), FontWeight = FontWeight.SemiBold,
+            Content = glyph, FontWeight = FontWeight.SemiBold,
             MinWidth = 46, MinHeight = 44, Padding = new Thickness(0),
             HorizontalContentAlignment = HorizontalAlignment.Center, VerticalContentAlignment = VerticalAlignment.Center
-        };
+        }, 18);
         button.Classes.Add("zoomStep");
         return button;
     }
@@ -307,16 +317,16 @@ public sealed class ApplicationSettingsWindow : StandardWindow
     }
 
     /// <summary>Единая авторская строка: всегда строго по горизонтальному центру карточки.</summary>
-    private static WrapPanel AuthorLine()
+    private WrapPanel AuthorLine()
     {
         var line = new WrapPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 8, 0, 0) };
         void Text(string value)
         {
-            line.Children.Add(new TextBlock { Text = value, FontSize = UiTypography.Px(16), TextAlignment = TextAlignment.Center, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 8, 0) }.Body());
+            line.Children.Add(Typo(new TextBlock { Text = value, TextAlignment = TextAlignment.Center, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 8, 0) }, 16).Body());
         }
         void Link(string label, string url)
         {
-            var button = new Button { Content = label, FontSize = UiTypography.Px(16), Padding = new Thickness(0), MinHeight = 0, VerticalAlignment = VerticalAlignment.Center, HorizontalContentAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 0, 8, 0) };
+            var button = Typo(new Button { Content = label, Padding = new Thickness(0), MinHeight = 0, VerticalAlignment = VerticalAlignment.Center, HorizontalContentAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 0, 8, 0) }, 16);
             button.Classes.Add("link");
             button.Click += (_, _) => OpenUrl(url);
             line.Children.Add(button);

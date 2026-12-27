@@ -188,7 +188,7 @@
     "main.folder.root": "根目录",
     "main.folder.quoted": "“{0}”",
     "settings.title": "SiaDeskServer — 设置",
-    "settings.subtitle": "主题、语言、显示与托盘",
+    "settings.subtitle": "显示、托盘与版本信息",
     "settings.heading": "SiaDeskServer 设置",
     "settings.lead": "服务控制台外观与行为。更改立即生效并保存在程序旁。",
     "settings.language_hint": "语言在所有已打开窗口中立即切换，无需重启。",

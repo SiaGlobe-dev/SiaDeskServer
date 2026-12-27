@@ -14,7 +14,7 @@
     <Border Background="{DynamicResource FlBgBrush}" CornerRadius="0" ClipToBounds="True">
       <Grid RowDefinitions="Auto,Auto,*" Background="{DynamicResource FlBgBrush}">
         <!-- Стандарт №2: единая шапка SiaBlank для всех вспомогательных окон. -->
-        <Border x:Name="HeaderBar" Grid.Row="0" Height="56"
+        <Border x:Name="HeaderBar" Grid.Row="0" MinHeight="56"
                 Background="{DynamicResource FlHeaderBrush}"
                 BorderBrush="{DynamicResource FlLineBrush}" BorderThickness="0,0,0,1">
           <Grid ColumnDefinitions="Auto,*,Auto" Margin="10,0,0,0">

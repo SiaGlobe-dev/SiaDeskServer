@@ -188,7 +188,7 @@
     "main.folder.root": "the root",
     "main.folder.quoted": "“{0}”",
     "settings.title": "SiaDeskServer — Settings",
-    "settings.subtitle": "Theme, language, display and tray",
+    "settings.subtitle": "Display, tray and build details",
     "settings.heading": "SiaDeskServer settings",
     "settings.lead": "Service console appearance and behaviour. Changes apply immediately and are stored next to the program.",
     "settings.language_hint": "The language changes immediately in all open windows without restart.",

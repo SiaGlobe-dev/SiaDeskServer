@@ -188,7 +188,7 @@
     "main.folder.root": "корень",
     "main.folder.quoted": "«{0}»",
     "settings.title": "SiaDeskServer — Настройки",
-    "settings.subtitle": "Тема, язык, отображение и трей",
+    "settings.subtitle": "Отображение, трей и сведения о сборке",
     "settings.heading": "Настройки SiaDeskServer",
     "settings.lead": "Оформление и поведение пульта службы. Изменения применяются сразу и сохраняются рядом с программой.",
     "settings.language_hint": "Язык меняется сразу во всех окнах без перезапуска.",

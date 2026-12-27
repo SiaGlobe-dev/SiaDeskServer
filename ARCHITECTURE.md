@@ -1,5 +1,7 @@
 # SiaDeskServer — архитектура
 
+> **Актуальность.** Описанные ниже собственные шапка, `ApplicationSettingsWindow`, `Ui/`-копии `ThemeManager`/`ThemeCard`/`WindowChrome` и локальные `themes/` — исторический срез до миграции. Действующая оболочка с 0.1.128–0.1.129: `SiaGlobe.UI.Kit` (`SiaShellWindow`/`SiaFrameWindow`/`SiaSettingsWindow`), встроенный `ui.manifest.json`; актуальные детали — в [README.md](README.md).
+
 `SiaDeskServer` — пульт настройки службы `SiaDeskService`. Интерфейс переделан по Стандартам №1–№2 и эталону SiaBlank. Служба хранит дополнительных клиентов в DPAPI-хранилище и проверяет их логин/пароль и разрешённый IP при входе.
 
 ## Слои

@@ -1,6 +1,7 @@
 /* MIT License · Copyright (c) 2026 Elena Me · SiaPLC-AiStudio (SiaGlobe, SiaPLC) · Source: https://siaplc.ru · MANIFEST-CODE-MIT */
 using System;
 using SiaDeskServer.Ui;
+using SiaGlobe.UI.Kit;
 using SiaGlobe.UI.Kit.Contracts;
 
 namespace SiaDeskServer;
@@ -15,7 +16,9 @@ public sealed class DeskProgramHost : ISiaProgramHost
     public string Version => AppInfo.Version;
     public string BuildMode => AppInfo.Build;
     public string BuildTime => AppInfo.BuildTime;
-    public string BookNumber => MaskBook(AppInfo.BookNumber);
+    public string BookNumber => Privacy.Hidden()
+        ? MaskBook(AppInfo.BookNumber)
+        : (AppInfo.BookNumber.Length > 0 ? AppInfo.BookNumber : "—");
 
     public string GetText(string key) => Localizer.Instance[key];
     public string FormatText(string key, params object[] args) => Localizer.Instance.Format(key, args);
@@ -46,9 +49,7 @@ public sealed class DeskProgramHost : ISiaProgramHost
     /// <summary>Номер установки в настройках показывается частично: время создания скрыто.</summary>
     private static string MaskBook(string value)
     {
-        var parts = value.Split('-');
-        if (parts.Length == 6)
-            return new string('*', parts[0].Length) + "-" + parts[1] + "-****-****-****-" + parts[5];
-        return value.Length == 0 ? "—" : "***";
+        if (value.Length == 0) return "—";
+        return Privacy.BookId(value);
     }
 }

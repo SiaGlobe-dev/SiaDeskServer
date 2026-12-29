@@ -89,13 +89,18 @@ public sealed partial class MainWindow
         _srvInstalledText = AddRow(content, T("server.status.installed_label"), T("server.status.checking"));
         _srvVersionText = AddRow(content, T("server.status.service_version"), ServiceVersion(serviceExe));
         if (serviceExe is not null)
-            AddRow(content, T("server.status.service_folder"), System.IO.Path.GetDirectoryName(serviceExe) ?? serviceExe);
+        {
+            var folder = System.IO.Path.GetDirectoryName(serviceExe) ?? serviceExe;
+            _serviceFolderText = AddRow(content, T("server.status.service_folder"),
+                Privacy.Hidden() ? Privacy.Path(folder) : folder);
+        }
 
         _versionText = AddRow(content, T("server.status.server_version"), "—");
         _pcText = AddRow(content, T("server.status.pc"), "—");
 
         // То, что человек диктует тому, кто подключается: адрес и порт.
-        AddRow(content, T("server.status.address"), ServerPack.Address);
+        _addressText = AddRow(content, T("server.status.address"),
+            Privacy.Hidden() ? Privacy.Address(ServerPack.Address) : ServerPack.Address);
         _portText = AddRow(content, T("server.status.port"), "—");
         _modeText = AddRow(content, T("server.status.mode"), "—");
         _qualityText = AddRow(content, T("server.status.quality"), "—");
@@ -242,13 +247,13 @@ public sealed partial class MainWindow
         _portBox = new TextBox { Text = Draft.Port, FontSize = S(15), Width = 160 };
         _portBox.TextChanged += (_, _) =>
         {
-            if (_syncing || _building) return;
+            if (_syncing || _building || Privacy.Hidden()) return;
             Draft.Port = _portBox?.Text ?? "";
         };
         _bindBox = new TextBox { Text = Draft.Bind, FontSize = S(15), Width = 200 };
         _bindBox.TextChanged += (_, _) =>
         {
-            if (_syncing || _building) return;
+            if (_syncing || _building || Privacy.Hidden()) return;
             Draft.Bind = _bindBox?.Text ?? "";
         };
 
@@ -416,7 +421,9 @@ public sealed partial class MainWindow
         {
             if (_serviceDot is not null) _serviceDot.Themed(Shape.FillProperty, "FlAlarmBrush");
             if (_serviceText is not null) _serviceText.Text = T("server.status.server_no_answer");
-            if (_hintText is not null) _hintText.Text = TF("server.status.hint_no_answer_fmt", AppInfo.ServerPort);
+            if (_hintText is not null)
+                _hintText.Text = TF("server.status.hint_no_answer_fmt",
+                    Privacy.Hidden() ? Privacy.Port(AppInfo.ServerPort) : AppInfo.ServerPort.ToString(CultureInfo.InvariantCulture));
             return;
         }
 
@@ -435,14 +442,16 @@ public sealed partial class MainWindow
         Set(_srvInstalledText, installed ? T("server.status.installed_yes") : T("server.status.installed_no"));
         Set(_srvVersionText, ServiceVersion(ServerApi.ServerExePath()));
         Set(_pcText, status["pc"]?.ToString() ?? "—");
-        Set(_portText, status["port"]?.ToString() ?? "—");
+        _lastPortText = status["port"]?.ToString() ?? "—";
+        Set(_portText, Privacy.Hidden() ? Privacy.Port(_lastPortText) : _lastPortText);
         Set(_modeText, status["mode"]?.ToString() == "primary" ? T("server.mode.primary") : T("server.mode.wide"));
         Set(_qualityText, status["quality"]?.ToString() ?? "—");
         Set(_fpsText, status["fps"]?.ToString() ?? "—");
         Set(_scaleText, ((int)Math.Round((status["scale"]?.GetValue<double>() ?? 1.0) * 100)) + " %");
         Set(_connsText, status["connections"]?.ToString() ?? "0");
         Set(_uptimeText, Uptime(status["uptime_sec"]?.GetValue<long>() ?? 0));
-        Set(_ownerText, status["owner_login"]?.ToString() ?? "—");
+        _lastOwnerLogin = status["owner_login"]?.ToString() ?? "—";
+        Set(_ownerText, Privacy.Hidden() ? Privacy.Login(_lastOwnerLogin) : _lastOwnerLogin);
 
         // Поля настроек заполняем только при открытии/обновлении вручную,
         // чтобы не сбивать то, что человек сейчас правит.
@@ -489,6 +498,7 @@ public sealed partial class MainWindow
             _syncing = false;
         }
 
+        ApplyPrivacyFieldsOnly();
         if (_section == "log") _ = LoadLogAsync();
     }
 
@@ -626,7 +636,8 @@ public sealed partial class MainWindow
         // Служба поднялась — буферу больше нечего ждать: опрашиваем сразу.
         ClipAgent.Resume();
 
-        await Message(T("server.msg.done_title"), TF("server.enable.started_fmt", ServerPack.Address));
+        var shownAddress = Privacy.Hidden() ? Privacy.Address(ServerPack.Address) : ServerPack.Address;
+        await Message(T("server.msg.done_title"), TF("server.enable.started_fmt", shownAddress));
     }
 
     /// <summary>Показать (или убрать) ход операции в плашке вверху окна.</summary>

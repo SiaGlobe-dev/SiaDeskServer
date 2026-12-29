@@ -32,7 +32,7 @@ public sealed partial class MainWindow
         public static bool DrawCursor;
         public static bool TrustLan = true;
         public static string ExtraTrustedIps = "";
-        public static string Login = "ElenaMe";
+        public static string Login = "";
         public static string Password = "";
         public static string Password2 = "";
         public static string DeviceName = "";

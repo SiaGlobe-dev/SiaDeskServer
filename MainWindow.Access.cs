@@ -84,7 +84,7 @@ public sealed partial class MainWindow
         };
         _extraTrustedIpsBox.TextChanged += (_, _) =>
         {
-            if (_syncing || _building) return;
+            if (_syncing || _building || Privacy.Hidden()) return;
             Draft.ExtraTrustedIps = _extraTrustedIpsBox?.Text ?? "";
         };
         lanContent.Children.Add(_extraTrustedIpsBox);
@@ -105,7 +105,7 @@ public sealed partial class MainWindow
         _loginBox = new TextBox { Text = Draft.Login, FontSize = S(15), Width = 340 };
         _loginBox.TextChanged += (_, _) =>
         {
-            if (_syncing || _building) return;
+            if (_syncing || _building || Privacy.Hidden()) return;
             Draft.Login = _loginBox?.Text ?? "";
         };
         content.Children.Add(FieldRow(T("server.access.login"), _loginBox));
@@ -275,14 +275,11 @@ public sealed partial class MainWindow
             _devicesStatus.Text = required
                 ? T("server.access.devices_required")
                 : T("server.access.devices_none_hint");
-        if (_trustedNetworksText is not null)
-        {
-            var nets = new List<string>();
-            if (data["local_networks"] is JsonArray localNets)
-                foreach (var node in localNets)
-                    if (node is not null && node.ToString().Length > 0) nets.Add(node.ToString());
-            _trustedNetworksText.Text = TF("server.access.local_networks_fmt", nets.Count > 0 ? string.Join(", ", nets) : "127.0.0.0/8");
-        }
+        _lastLocalNetworks = new List<string>();
+        if (data["local_networks"] is JsonArray localNets)
+            foreach (var node in localNets)
+                if (node is not null && node.ToString().Length > 0) _lastLocalNetworks.Add(node.ToString());
+        ApplyTrustedNetworksText();
 
         // Сервис хранит отозванные ключи в журнале (revoked=true) и отдаёт полный
         // список для аудита. В рабочем списке «Доступ» показываем только действующие:
@@ -320,12 +317,13 @@ public sealed partial class MainWindow
             var used = device["last_used"]?.ToString() ?? "";
 
             var row = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto") };
+            var shownId = Privacy.Hidden() ? Privacy.Id(id) : id;
             var text = new TextBlock
             {
                 Text = name + T("server.access.device_active_suffix") +
                        "\n" + T("server.access.device_created") + created +
                        (used.Length > 0 ? T("server.access.device_used") + used : "") +
-                       "\n" + T("server.access.device_id") + id,
+                       "\n" + T("server.access.device_id") + shownId,
                 FontSize = S(14),
                 TextWrapping = TextWrapping.Wrap,
                 VerticalAlignment = VerticalAlignment.Center
@@ -380,7 +378,7 @@ public sealed partial class MainWindow
         Draft.DeviceKeyVisible = true;
         if (_deviceKeyBox is not null)
         {
-            _deviceKeyBox.Text = key;
+            _deviceKeyBox.Text = Privacy.Hidden() ? "•••" : key;
             _deviceKeyBox.IsVisible = true;
         }
         Draft.DeviceName = "";

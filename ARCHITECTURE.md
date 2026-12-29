@@ -1,6 +1,6 @@
 # SiaDeskServer — архитектура
 
-> **Актуальность.** Описанные ниже собственные шапка, `ApplicationSettingsWindow`, `Ui/`-копии `ThemeManager`/`ThemeCard`/`WindowChrome` и локальные `themes/` — исторический срез до миграции. Действующая оболочка с 0.1.128–0.1.129: `SiaGlobe.UI.Kit` (`SiaShellWindow`/`SiaFrameWindow`/`SiaSettingsWindow`), встроенный `ui.manifest.json`; актуальные детали — в [README.md](README.md).
+> **Актуальность.** Описанные ниже собственные шапка, `ApplicationSettingsWindow`, `Ui/`-копии `ThemeManager`/`ThemeCard`/`WindowChrome` и локальные `themes/` — исторический срез до миграции. Действующая оболочка с 0.1.128–0.1.132: `SiaGlobe.UI.Kit` (`SiaShellWindow`/`SiaSettingsWindow`), встроенный `ui.manifest.json`; актуальные детали — в [README.md](README.md). С 0.1.132 (28.12.2026): темы и язык — выпадающие списки `presentation: list`; штатный `SiaPrivacyToggle` справа в шапке и положительная опция `showSensitive` (`Ui/Privacy.cs`, `MainWindow.Privacy.cs`) синхронизированы с общими настройками; маска скрывает адреса, порты, логины, сети, пути, ключи и номер сервера, не меняя `Draft`; в манифесте две прикладные опции — `showSensitive` и `showInstanceId`.
 
 `SiaDeskServer` — пульт настройки службы `SiaDeskService`. Интерфейс переделан по Стандартам №1–№2 и эталону SiaBlank. Служба хранит дополнительных клиентов в DPAPI-хранилище и проверяет их логин/пароль и разрешённый IP при входе.
 

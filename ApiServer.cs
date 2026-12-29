@@ -5,6 +5,7 @@ using System.IO;
 using System.Linq;
 using System.Net;
 using System.Text;
+using System.Text.Json.Nodes;
 using System.Threading;
 using Avalonia;
 using Avalonia.Controls;
@@ -192,6 +193,22 @@ public static class ApiServer
                             Dispatcher.UIThread.Invoke(() => UiPreferences.SetShowInstanceId(on));
                         }
                         body = "{\"ok\":true,\"show_instance_id\":" + (UiPreferences.ShowInstanceId ? "true" : "false") + "}";
+                        break;
+                    }
+
+                    // Штатный глазик приватности и положительная опция showSensitive:
+                    // без on — только состояние; on=1|0 — тот же путь, что у кнопки в шапке и чекбокса.
+                    case "/api/privacy":
+                    {
+                        var raw = ctx.Request.QueryString["on"] ?? "";
+                        body = Dispatcher.UIThread.Invoke(() =>
+                        {
+                            var ui = SiaUiBootstrap.Current;
+                            if (ui is null) return "{\"ok\":false,\"error\":\"ui runtime not ready\"}";
+                            if (raw is "0" or "1")
+                                ui.SetOptionValue("showSensitive", JsonValue.Create(raw == "1"));
+                            return (window as MainWindow)?.PrivacyStateJson() ?? "{\"ok\":false,\"error\":\"нет главного окна\"}";
+                        });
                         break;
                     }
 

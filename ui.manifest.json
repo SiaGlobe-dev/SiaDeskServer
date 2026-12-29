@@ -8,11 +8,13 @@
   },
   "themes": {
     "ordered": ["luma-1", "vectra-9", "kiber-7", "qubit-11"],
-    "initial": "luma-1"
+    "initial": "luma-1",
+    "presentation": "list"
   },
   "languages": {
     "ordered": ["ru", "en", "zh"],
-    "initial": "ru"
+    "initial": "ru",
+    "presentation": "list"
   },
   "header": {
     "actions": [
@@ -34,6 +36,13 @@
     "blocks": ["general", "display", "tray", "about"],
     "general": {
       "items": [
+        {
+          "kind": "checkbox",
+          "id": "showSensitive",
+          "labelKey": "settings.show_sensitive",
+          "descriptionKey": "settings.show_sensitive_note",
+          "default": false
+        },
         {
           "kind": "checkbox",
           "id": "showInstanceId",

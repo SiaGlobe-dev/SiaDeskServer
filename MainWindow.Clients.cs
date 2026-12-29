@@ -229,9 +229,10 @@ public sealed partial class MainWindow
     {
         var grid = new Grid { ColumnDefinitions = ClientColumns(), Margin = new Thickness(12, 0) };
 
+        bool hidden = Privacy.Hidden();
         var login = new TextBlock
         {
-            Text = data.Login,
+            Text = hidden ? Privacy.Login(data.Login) : data.Login,
             FontSize = S(15),
             FontWeight = FontWeight.SemiBold,
             VerticalAlignment = VerticalAlignment.Center,
@@ -257,7 +258,9 @@ public sealed partial class MainWindow
 
         var ip = new TextBlock
         {
-            Text = data.AllowedIp.Length > 0 ? data.AllowedIp : T("server.access.clients.any_ip"),
+            Text = data.AllowedIp.Length > 0
+                ? (hidden ? Privacy.Network(data.AllowedIp) : data.AllowedIp)
+                : T("server.access.clients.any_ip"),
             FontSize = S(14),
             VerticalAlignment = VerticalAlignment.Center,
             TextWrapping = TextWrapping.Wrap,
@@ -299,6 +302,11 @@ public sealed partial class MainWindow
 
     private static void BeginEditClient(string login, string allowedIp)
     {
+        if (Privacy.Hidden())
+        {
+            Notify("", T("server.privacy.clients_locked"));
+            return;
+        }
         _clientEditingLogin = login;
         if (_clientLoginBox is not null) _clientLoginBox.Text = login;
         if (_clientPassBox is not null)
@@ -316,6 +324,8 @@ public sealed partial class MainWindow
     private static void ResetClientForm()
     {
         _clientEditingLogin = "";
+        _clientFormLoginRaw = "";
+        _clientFormIpRaw = "";
         if (_clientLoginBox is not null) _clientLoginBox.Text = "";
         if (_clientPassBox is not null)
         {
@@ -330,6 +340,11 @@ public sealed partial class MainWindow
 
     private static async Task SaveClientAsync()
     {
+        if (Privacy.Hidden())
+        {
+            await Message(T("server.access.clients.msg.not_saved"), T("server.privacy.clients_locked"));
+            return;
+        }
         var login = _clientLoginBox?.Text?.Trim() ?? "";
         var password = _clientPassBox?.Text ?? "";
         var ip = _clientIpBox?.Text?.Trim() ?? "";

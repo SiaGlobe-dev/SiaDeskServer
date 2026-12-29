@@ -14,6 +14,7 @@ using SiaGlobe.UI.Kit.Theming;
 using SiaGlobe.UI.Kit.Windows;
 using SiaDeskServer.Ui;
 using SiaInstanceInfoBar = SiaGlobe.UI.Kit.Controls.SiaInstanceInfoBar;
+using SiaPrivacyToggle = SiaGlobe.UI.Kit.Controls.SiaPrivacyToggle;
 using SiaThemeCard = SiaGlobe.UI.Kit.Controls.SiaThemeCard;
 
 namespace SiaDeskServer;
@@ -113,6 +114,11 @@ public sealed partial class MainWindow : SiaShellWindow
             Program.Log("старт: окно убрано в трей");
         };
 
+        // Штатный глазик приватности SiaGlobe.UI.Standard: справа в шапке, опция showSensitive.
+        _privacyToggle = new SiaPrivacyToggle(runtime);
+        SetHeaderRight(_privacyToggle);
+        _appliedShowSensitive = Privacy.IsShown(runtime);
+
         _noticeTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(7) };
         _noticeTimer.Tick += (_, _) =>
         {
@@ -200,6 +206,8 @@ public sealed partial class MainWindow : SiaShellWindow
 
             if (!Panels.ContainsKey(_section)) _section = "access";
             ShowSection(_section);
+            ApplyPrivacyFieldsOnly();
+            ApplyTrustedNetworksText();
             UpdateTrayLocalization();
         }
         finally
@@ -442,7 +450,7 @@ public sealed partial class MainWindow : SiaShellWindow
     }
 
     private static string NormalizeTheme(string? id) =>
-        id is "vectra-9" or "kiber-7" or "luma-1" ? id : "luma-1";
+        id is "vectra-9" or "kiber-7" or "qubit-11" or "luma-1" ? id : "luma-1";
 
     private static void UpdateTrayLocalization()
     {
@@ -492,15 +500,19 @@ public sealed partial class MainWindow : SiaShellWindow
                        || Math.Abs(state.Zoom - _appliedZoom) >= 0.001
                        || !string.Equals(state.Language, _appliedLanguage, StringComparison.OrdinalIgnoreCase)
                        || themeChanged;
+        bool showSensitive = Privacy.IsShown(Runtime);
+        bool privacyChanged = showSensitive != _appliedShowSensitive;
         _appliedFontSize = state.FontSize;
         _appliedZoom = state.Zoom;
         _appliedLanguage = state.Language;
         _appliedTheme = state.ThemeId;
+        _appliedShowSensitive = showSensitive;
 
         try
         {
             if (themeChanged) UpdateThemeIcons();
             PaintMenu();
+            if (privacyChanged) ApplyPrivacy();
             if (rebuild) ScheduleRebuild();
         }
         catch (Exception ex) { Program.Log("тема/язык: " + ex.Message); }
@@ -546,6 +558,7 @@ public sealed partial class MainWindow : SiaShellWindow
         StopDemoPreview();
         _noticeTimer?.Stop();
         _noticeTimer = null;
+        try { _privacyToggle.Dispose(); } catch { }
 
         _tray?.Dispose();
         _tray = null;

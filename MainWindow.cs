@@ -129,6 +129,7 @@ public sealed partial class MainWindow : SiaShellWindow
 
         BuildBody();
         StatusChanged += OnShellStatusChanged;
+        if (runtime.Host is DeskProgramHost setupHost) setupHost.UpdateWarning += OnUpdateWarning;
 
         // Состояние обновляем само: служба может подняться или упасть.
         _refreshTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
@@ -547,6 +548,12 @@ public sealed partial class MainWindow : SiaShellWindow
         else Dispatcher.UIThread.Post(() => Notify("", text));
     }
 
+    private static void OnUpdateWarning(string title, string message)
+    {
+        if (Dispatcher.UIThread.CheckAccess()) Notify(title, message, error: true);
+        else Dispatcher.UIThread.Post(() => Notify(title, message, error: true));
+    }
+
     private void OnClosed()
     {
         _refreshTimer?.Stop();
@@ -559,6 +566,7 @@ public sealed partial class MainWindow : SiaShellWindow
         _noticeTimer?.Stop();
         _noticeTimer = null;
         try { _privacyToggle.Dispose(); } catch { }
+        if (Runtime.Host is DeskProgramHost setupHost) setupHost.UpdateWarning -= OnUpdateWarning;
 
         _tray?.Dispose();
         _tray = null;

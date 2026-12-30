@@ -24,12 +24,12 @@ internal static class Program
             return;
         }
 
-        // Служебный запуск без окна: обновить службу через SiaUpdater и выйти.
+        // Служебный запуск без окна: открыть универсальный SiaSetup для обновления и выйти.
         // Нужен, чтобы проверять обновление из командной строки и по расписанию.
         if (Array.IndexOf(args, "--update-server") >= 0)
         {
             var error = ServerUpdate.UpdateAsync(Log).GetAwaiter().GetResult();
-            Log(error is null ? "обновление службы: готово" : "обновление службы: ОШИБКА — " + error);
+            Log(error is null ? "обновление службы: SiaSetup открыт" : "обновление службы: ОШИБКА — " + error);
             Environment.ExitCode = error is null ? 0 : 1;
             return;
         }

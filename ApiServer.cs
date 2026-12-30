@@ -310,7 +310,7 @@ public static class ApiServer
                     }
 
                     // Тот же путь, что у иконки обновления ICON-001 в шапке: команда манифеста
-                    // updates.check → SiaShellWindow.InvokeCommand → DeskProgramHost → SelfUpdater.
+                    // updates.check → SiaShellWindow.InvokeCommand → DeskProgramHost → SetupLauncher.
                     case "/api/update-check":
                     {
                         Dispatcher.UIThread.Invoke(() => (window as MainWindow)?.InvokeCommand("updates.check"));

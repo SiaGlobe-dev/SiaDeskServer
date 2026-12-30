@@ -128,18 +128,23 @@ public sealed partial class MainWindow
         Add(ServiceButton("stop"));
         Add(ServiceButton("uninstall"));
 
-        // Обновление — руками человека: открываем SiaUpdater, он покажет версии.
+        // Обновление — руками человека: открываем универсальный SiaSetup, он
+        // проверит GitHub и Sia Store, покажет версии и сам обновит выбранное.
         var update = Add(Action(T("server.status.btn.updater"), async () =>
         {
-            var error = ServerUpdate.Launch();
-
-            if (error is not null)
+            var result = SetupLauncher.Launch();
+            if (result.Missing || !result.Started)
             {
-                await Message(T("server.status.msg.update_title"), error, error: true);
+                var loc = Localizer.Instance;
+                var title = loc[result.Missing ? "settings.sia_setup_missing_title" : "settings.sia_setup_failed_title"];
+                var text = result.Missing
+                    ? loc.Format("settings.sia_setup_missing", result.SetupPath)
+                    : loc.Format("settings.sia_setup_failed", result.SetupPath, result.Error ?? "неизвестная ошибка");
+                await Message(title, text, error: true);
                 return;
             }
 
-            Program.Log("служба: открыли SiaUpdater — обновление запустит человек");
+            Program.Log("служба: открыт универсальный SiaSetup — обновление запускает человек");
             await Message(T("server.status.msg.update_title"), T("server.status.msg.updater_opened"));
         }, secondary: true));
         ToolTip.SetTip(update, T("server.status.btn.updater_tip"));
@@ -149,7 +154,7 @@ public sealed partial class MainWindow
         panel.Children.Add(buttons);
 
         // Раз в две секунды смотрим, появилась ли служба на диске (например, после
-        // обновления через SiaUpdater) — тогда раздел пересобираем.
+        // обновления через SiaSetup) — тогда раздел пересобираем.
         _serviceTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
         _serviceTimer.Tick += (_, _) =>
         {

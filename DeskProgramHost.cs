@@ -8,10 +8,13 @@ namespace SiaDeskServer;
 
 /// <summary>
 /// Прикладная часть SiaDeskServer для SiaGlobe.UI.Kit: метаданные установки,
-/// локализация, счётчик локального API и штатный запуск SiaUpdater.
+/// локализация, счётчик локального API и штатный запуск универсального SiaSetup.
 /// </summary>
 public sealed class DeskProgramHost : ISiaProgramHost
 {
+    /// <summary>Ошибка запуска SiaSetup для видимого уведомления в главном окне.</summary>
+    public event Action<string, string>? UpdateWarning;
+
     public string ApplicationId => AppInfo.Name;
     public string Version => AppInfo.Version;
     public string BuildMode => AppInfo.Build;
@@ -35,15 +38,24 @@ public sealed class DeskProgramHost : ISiaProgramHost
     {
         if (command != SiaBuiltInCommands.UpdatesCheck) return null;
 
-        var error = SelfUpdater.Launch();
-        if (error is not null)
+        var loc = Localizer.Instance;
+        var result = SetupLauncher.Launch();
+        if (result.Missing)
         {
-            Program.Log("шапка: обновление SiaDeskServer — " + error);
-            return error;
+            var message = loc.Format("settings.sia_setup_missing", result.SetupPath);
+            Program.Log("шапка: " + message);
+            UpdateWarning?.Invoke(loc["settings.sia_setup_missing_title"], message);
+            return null;
+        }
+        if (!result.Started)
+        {
+            var message = loc.Format("settings.sia_setup_failed", result.SetupPath, result.Error ?? "неизвестная ошибка");
+            UpdateWarning?.Invoke(loc["settings.sia_setup_failed_title"], message);
+            return null;
         }
 
-        Program.Log("шапка: открыли SiaUpdater для SiaDeskServer — обновление запустит человек");
-        return Localizer.Instance["header.update_opened"];
+        Program.Log("шапка: открыт универсальный SiaSetup для SiaDeskServer — обновление запускает человек");
+        return loc["header.update_opened"];
     }
 
     /// <summary>Номер установки в настройках показывается частично: время создания скрыто.</summary>

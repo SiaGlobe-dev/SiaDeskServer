@@ -20,9 +20,9 @@
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
     <SelfContained>false</SelfContained>
     <AvaloniaUseCompiledBindingsByDefault>false</AvaloniaUseCompiledBindingsByDefault>
-    <Version>0.1.136</Version>
-    <FileVersion>0.1.136</FileVersion>
-    <AssemblyVersion>0.1.136</AssemblyVersion>
+    <Version>0.1.139</Version>
+    <FileVersion>0.1.139</FileVersion>
+    <AssemblyVersion>0.1.139</AssemblyVersion>
   </PropertyGroup>
 
   <ItemGroup>

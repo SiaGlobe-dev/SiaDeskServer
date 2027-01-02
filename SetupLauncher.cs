@@ -10,26 +10,31 @@ internal sealed record SetupLaunchResult(bool Started, bool Missing, string? Err
 
 /// <summary>
 /// Единственный вход обновления SiaDeskServer и его службы: открыть универсальный
-/// SiaSetup-CORE-SIADESK.exe из родительской папки комплекта без параметров.
+/// Единственный SiaSetup.exe: сначала папка комплекта, затем все папки выше до корня диска.
 /// SiaSetup сам проверит GitHub и Sia Store, покажет версии и обновит выбранное;
 /// остановка и возврат службы с нужным UAC выполняются внутри него.
 /// </summary>
 internal static class SetupLauncher
 {
-    public const string SetupFileName = "SiaSetup-CORE-SIADESK.exe";
+    public const string SetupFileName = "SiaSetup.exe";
 
     /// <summary>
-    /// Ожидаемый путь: <родитель папки SiaDeskServer>\SiaSetup-CORE-SIADESK.exe.
-    /// Для этой установки — C:\SiaGlobe\CORE-SIADESK\SiaSetup-CORE-SIADESK.exe;
-    /// в пользовательском комплекте D:\Harness\SiaDesk — файл рядом с SiaDeskServer.
+    /// Найденный путь к единственному универсальному установщику. Для штатной установки
+    /// C:\SiaGlobe\CORE-SIADESK\SiaDeskServer\ это C:\SiaGlobe\SiaSetup.exe: папка
+    /// CORE-SIADESK установщика не содержит, поэтому поиск поднимается вверх.
     /// </summary>
     public static string SetupPath
     {
         get
         {
-            var appDir = AppContext.BaseDirectory.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
-            var parent = Directory.GetParent(appDir)?.FullName ?? appDir;
-            return Path.Combine(parent, SetupFileName);
+            var appDir = Path.TrimEndingDirectorySeparator(Path.GetFullPath(AppContext.BaseDirectory));
+            var package = Directory.GetParent(appDir);
+            for (var folder = package; folder is not null; folder = folder.Parent)
+            {
+                var candidate = Path.Combine(folder.FullName, SetupFileName);
+                if (File.Exists(candidate)) return candidate;
+            }
+            return Path.Combine(package?.FullName ?? appDir, SetupFileName);
         }
     }
 
